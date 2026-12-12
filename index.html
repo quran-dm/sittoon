@@ -16,10 +16,10 @@
     <img src="assets/img/logo60-navy.png" alt="ستون عاماً من النور" class="b-60" id="logo60">
   </a>
   <nav class="nav" id="nav">
-    <a href="#/forum">ملتقى ستون عاماً</a>
-    <a href="#/initiatives">المبادرات التفاعلية</a>
-    <a href="#/live">نفخر ستين عاماً من النور</a>
-    <a href="#/quiz">المسابقة</a>
+    <a href="#/live">البث والمسابقة</a>
+    <a href="#/forum">الملتقى</a>
+    <a href="#/initiatives">المبادرات</a>
+    <a href="#/archive">ضفاف الستين</a>
   </nav>
 </header>
 
@@ -33,6 +33,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="js/config.js"></script>
+<script>
+if(CONFIG.FIREBASE&&CONFIG.FIREBASE.projectId){["app","auth","firestore"].forEach(function(n){document.write('<script src="assets/vendor/firebase-'+n+'-compat.js"><\/script>')})}
+</script>
+<script src="js/db.js"></script>
+<script src="js/card.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,23 @@
+.adm .ttl{margin-inline-start:6px;font-size:17px;color:var(--purple)}
+.demo{background:#fff4d6;border:1px solid #e8c766;color:#6b4e00;padding:10px 16px;border-radius:14px;margin-bottom:18px;font-size:15px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:22px;position:sticky;top:64px;z-index:5;padding:8px 0;background:linear-gradient(var(--paper) 70%,transparent)}
+.tabs button{font:inherit;font-weight:700;cursor:pointer;border:1.5px solid var(--navy);background:#fff;color:var(--navy);padding:7px 18px;border-radius:99px}
+.tabs button.on{background:var(--navy);color:#fff}
+.login{max-width:420px;margin:8vh auto}
+.panel{background:rgba(255,255,255,.85);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);margin-bottom:16px}
+.panel h3{font-size:19px;margin-bottom:12px}
+.fg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.fg label,.panel>label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.fg input,.fg textarea,.fg select,.panel>label input,.panel>label textarea,.login input,.panel select{font:inherit;font-weight:400;color:var(--navy);padding:9px 12px;border-radius:12px;border:1.5px solid rgba(50,51,102,.2);background:#fff;min-width:0;width:100%}
+.fg .wide{grid-column:1/-1}
+.panel textarea{min-height:90px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
+.prev{max-height:140px;border-radius:12px;border:1px solid rgba(50,51,102,.15);background:#fff}
+.sub-card{display:grid;gap:8px;border-top:1px solid rgba(50,51,102,.12);padding:14px 0}
+.sub-card:first-child{border:0}
+.sub-card img.big{max-height:260px;border-radius:12px;width:auto}
+.badge{display:inline-block;padding:2px 12px;border-radius:99px;font-size:13px;font-weight:700;background:rgba(50,51,102,.1)}
+.badge.ok{background:#d9f2e0;color:#14592b}
+.kv{font-size:15px}.kv b{color:var(--purple)}
+.cnt{font-size:13px;opacity:.7}
+.danger{color:#b3261e;border-color:#b3261e}

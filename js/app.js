@@ -1,234 +1,284 @@
 (() => {
 "use strict";
-const C = window.CONFIG, $ = (s, r = document) => r.querySelector(s);
+const C = window.CONFIG, { esc, AR } = window.U;
+const $ = (s, r = document) => r.querySelector(s);
 const view = $("#view");
-const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
-const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 3200); };
+const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3400); };
+const SECTIONS = ["live", "forum", "initiatives", "archive"];
+let S = null; // الحالة المحمّلة
 
-/* ---------- البيانات ---------- */
-const DEMO = {
-  schedule: C.DAYS.map(d => ({ day: d.id, date: d.date, zoom: C.ZOOM_URL })),
-  quizzes: C.QUIZZES, questions: {}, honor: [], approved: {}, gifs: C.GIFS
-};
-let cache = null;
-async function getData() {
-  if (cache) return cache;
-  if (!C.API_URL) return (cache = DEMO);
-  try {
-    const r = await fetch(C.API_URL + "?action=data");
-    const d = await r.json();
-    cache = { ...DEMO, ...d, gifs: [...(C.GIFS || []), ...(d.gifs || [])] };
-  } catch (e) { cache = DEMO; }
-  return cache;
+/* ---------- أدوات العرض ---------- */
+const when = x => `${x.day} ${x.hijri}`;
+const range = x => { const e = new Date(Date.parse(x.at) + (x.minutes || 20) * 60000).toISOString(); return `${U.fmtTime(x.at)} – ${U.fmtTime(e)}`; };
+const link = (href, label, cls = "btn") => href ? `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${label}</a>` : "";
+
+async function load() {
+  const [settings, broadcasts, forum, gallery, honor] = await Promise.all([DB.settings(), DB.broadcasts(), DB.forum(), DB.gallery(), DB.honor()]);
+  S = { settings, broadcasts, forum, gallery, honor };
 }
-async function post(payload) {
-  if (!C.API_URL) { await new Promise(r => setTimeout(r, 700)); return { ok: true, demo: true }; }
-  const r = await fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-  return r.json();
-}
-function shrink(file, max = 1400, q = .82) {
-  return new Promise((res, rej) => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", q));
-    };
-    img.onerror = () => rej(new Error("تعذّر قراءة الصورة"));
-    img.src = url;
-  });
+function lazyMedia(root) {
+  const items = { g: S.gallery, h: S.honor };
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; io.unobserve(e.target);
+    const [k, id] = e.target.dataset.m.split(":"); const it = items[k].find(i => i.id === id);
+    DB.mediaSrc(it).then(src => { if (src) { e.target.src = src; e.target.classList.add("ok"); } });
+  }), { rootMargin: "300px" });
+  root.querySelectorAll("img[data-m]").forEach(i => io.observe(i));
 }
 
-/* ---------- الصفحات ---------- */
-const pages = {};
-
-pages.home = () => `
-<section class="hero">
+/* ---------- الرئيسية ---------- */
+function hero() {
+  return `
+<section class="hero" id="top-hero">
   <img class="rays" src="assets/img/el-halfrays-blue.png" alt="" aria-hidden="true">
-  <img class="spark" src="assets/img/el-blur-star.png" alt="" aria-hidden="true">
   <div class="hero-in fade">
-    <div><span class="rule"></span><h1>ستون عاماً<br>من النور</h1>
-      <p>منذ ١٣٨٨هـ والجمعية تحمل نور القرآن الكريم إلى أبناء المنطقة الشرقية وبناتها.</p></div>
+    <div>
+      <span class="rule"></span>
+      <h1>نفخر ستين عاماً<br>من النور</h1>
+      <div class="live-box" id="liveBox"></div>
+    </div>
     <img class="logo" src="assets/img/logo60-white.png" alt="شعار ستون عاماً من النور">
   </div>
-</section>
-<div class="wrap">
-  <h2 class="sec-title">فعاليات الستين</h2>
-  <div class="grid">
-    ${[["forum", "١", "ملتقى ستون عاماً", "يومان لتكريم من حملوا النور."],
-       ["initiatives", "٢", "المبادرات التفاعلية", "شاركينا ذكرياتك بكلمة أو صورة."],
-       ["live", "٣", "نفخر ستين عاماً من النور", "البث المباشر ورابط الزوم."],
-       ["quiz", "٤", "مسابقة ستون عاماً من النور", "مسابقة لكل يوم من أيام الملتقى."]]
-      .map(([h, n, t, d], i) => `<a class="card ${i % 3 === 0 ? "dark" : ""} fade" href="#/${h}"><span class="no">${n}</span><h3>${t}</h3><p>${d}</p><span class="go">ادخلي ←</span></a>`).join("")}
-  </div>
-</div>`;
+</section>`;
+}
 
-pages.forum = () => `
-<div class="wrap fade">
-  <h2 class="sec-title">ملتقى ستون عاماً</h2>
-  <p class="lead">ملتقى يجمع أسرة الجمعية على مدى يومين، نُكرّم فيهما من كان لهم الأثر في مسيرة ستين عاماً.</p>
-  <div class="grid">
-    ${C.DAYS.map(d => `<div class="card dark"><span class="no">${AR(d.id)}</span><h3>${esc(d.title)}</h3><p>${esc(d.subtitle)}</p>
-      ${d.date ? `<p class="pill">${esc(new Date(d.date).toLocaleDateString("ar-SA", { dateStyle: "full" }))}</p>` : `<p class="pill">الموعد قريباً</p>`}</div>`).join("")}
-  </div>
-  <div style="margin-top:34px;display:flex;gap:12px;flex-wrap:wrap">
-    ${C.ATTEND_URL ? `<a class="btn sky" href="${esc(C.ATTEND_URL)}" target="_blank" rel="noopener">تسجيل الحضور</a>` : `<span class="btn ghost" aria-disabled="true">رابط تسجيل الحضور قريباً</span>`}
-    <a class="btn ghost" href="#/honor">سجل التكريم</a>
-  </div>
-</div>`;
-
-pages.initiatives = () => `
-<div class="wrap fade">
-  <h2 class="sec-title">المبادرات التفاعلية</h2>
-  <p class="lead">اختاري مبادرة وشاركينا بكلمة أو صورة، وتُجمع مشاركاتك ضمن تقرير الملتقى.</p>
-  <div class="grid">
-    ${C.INITIATIVES.map((x, i) => `<a class="card" href="#/i/${x.id}"><span class="no">${AR(i + 1)}</span><h3>${esc(x.title)}</h3><p>${esc(x.hint)}</p><span class="go">شاركي ←</span></a>`).join("")}
-    <a class="card dark" href="#/banks"><span class="no">${AR(10)}</span><h3>على ضفاف الستين</h3><p>معرض متحرك من لحظات الجمعية.</p><span class="go">تصفّحي ←</span></a>
-    <a class="card dark" href="#/honor"><span class="no">${AR(11)}</span><h3>سجل التكريم</h3><p>أسماء المكرَّمات وحفلات التخريج.</p><span class="go">تصفّحي ←</span></a>
-  </div>
-</div>`;
-
-pages.initiative = id => {
-  const x = C.INITIATIVES.find(i => i.id === id);
-  if (!x) return pages.notfound();
+function liveSection() {
+  const q = C.QUIZ;
   return `
-<div class="wrap fade">
-  <a class="crumb" href="#/initiatives">→ المبادرات التفاعلية</a>
-  <h2 class="sec-title">${esc(x.title)}</h2>
-  <p class="lead">${esc(x.hint)}</p>
-  <form class="form" id="f" novalidate>
-    <label>الاسم<input type="text" name="name" autocomplete="name" required maxlength="80"></label>
-    <label>كلمتك (اختياري)<textarea name="text" maxlength="1500" placeholder="اكتبي هنا…"></textarea></label>
-    <label>صورة (اختياري)
-      <span class="drop" id="drop"><span>اضغطي لاختيار صورة</span><input type="file" id="file" accept="image/*" hidden></span>
-    </label>
-    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <label class="check"><input type="checkbox" name="consent" required> أوافق على استخدام مشاركتي في تقرير الملتقى وفعاليات الستين.</label>
-    <p class="err" id="err" role="alert"></p>
-    <button class="btn" id="send" type="submit">إرسال المشاركة</button>
-  </form>
-</div>`;
-};
-pages.initiative.after = id => {
-  let img = "";
-  const file = $("#file"), drop = $("#drop");
-  drop.onclick = () => file.click();
-  file.onchange = async () => {
-    if (!file.files[0]) return;
-    try { img = await shrink(file.files[0]); drop.innerHTML = `<img src="${img}" alt="معاينة الصورة المختارة">`; }
-    catch (e) { $("#err").textContent = e.message; }
+<section class="wrap" id="live">
+  <h2 class="sec-title">نفخر ستين عاماً من النور</h2>
+  <p class="lead">١٠ لقاءات بثّ مباشر عبر زوم، من الأحد إلى الخميس لمدة أسبوعين، كل لقاء من ٧:٠٠ إلى ٧:٢٠ مساءً، ولكل لقاء مسابقته وفائزته.</p>
+  <div class="days">
+    ${S.broadcasts.map(b => {
+      const quiz = b.quizUrl || S.settings.quizUrl, zoom = b.zoomUrl || S.settings.zoomUrl;
+      const end = Date.parse(b.at) + (b.minutes || 20) * 60000, past = Date.now() > end;
+      return `<article class="day ${past ? "past" : ""}">
+        <span class="no">${AR(b.n)}</span>
+        <h3>اللقاء ${AR(b.n)}</h3>
+        <p class="when">${esc(when(b))}</p><p class="time">${range(b)}</p>
+        ${b.winner ? `<p class="win">🏆 فائزة المسابقة: <b>${esc(b.winner)}</b></p>` : ""}
+        ${past ? `<span class="pill">انتهى</span>` : `<div class="row">${link(zoom, "الزوم", "btn sm")}${link(quiz, "المسابقة", "btn sm ghost")}</div>`}
+      </article>`;
+    }).join("")}
+  </div>
+
+  <h3 class="sub">مسابقة البث اليومي</h3>
+  <div class="grid qgrid">
+    ${q.prizes.map(([t, d]) => `<div class="card dark"><h3>${t}</h3><p>${d}</p></div>`).join("")}
+    <div class="card"><h3>شروط الفوز</h3><ol>${q.conditions.map(c => `<li>${c}</li>`).join("")}</ol></div>
+    <div class="card"><h3>آلية المسابقة</h3><ol>${q.steps.map(c => `<li>${c}</li>`).join("")}</ol></div>
+  </div>
+  <p class="note">${q.reward} ${S.settings.telegramUrl ? link(S.settings.telegramUrl, "قناة العضوية", "inl") : ""}</p>
+</section>`;
+}
+
+function forumSection() {
+  return `
+<section class="band" id="forum"><div class="wrap">
+  <h2 class="sec-title">ملتقى ستون عاماً من النور</h2>
+  <p class="lead">ملتقى حضوري يومي ${esc(S.forum.map(f => f.day).join(" و"))}، من ٧:٠٠ إلى ٩:٠٠ مساءً.</p>
+  <div class="grid">
+    ${S.forum.map(f => `<div class="card dark line"><span class="no">${AR(f.n)}</span><h3>${esc(f.title)}</h3>
+      <p>${esc(when(f))} · ${range(f)}</p>${f.note ? `<span class="pill">${esc(f.note)}</span>` : ""}</div>`).join("")}
+  </div>
+  <p class="place">📍 ${esc(C.FORUM_PLACE)} ${link(S.settings.mapUrl, "الموقع على الخريطة", "inl")}</p>
+  <ul class="bul">${C.FORUM_BULLETS.map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+</div></section>`;
+}
+
+function initSection() {
+  return `
+<section class="wrap" id="initiatives">
+  <h2 class="sec-title">المبادرات</h2>
+  <p class="lead">مبادرات تحمل الذكرى والوفاء، شاركينا فيها بكلمة أو صورة.</p>
+  <div class="grid">
+    ${C.INITIATIVES.map((x, i) => `<a class="card" href="#/i/${x.id}"><span class="no">${AR(i + 1)}</span><h3>${esc(x.title)}</h3><p>${esc(x.line)}</p>
+      <span class="go">${x.kind === "form" ? "شاركي ←" : x.kind === "mail" ? "أرسلي ←" : "اعرفي أكثر ←"}</span></a>`).join("")}
+  </div>
+</section>`;
+}
+
+function archiveSection() {
+  const cats = [...new Set(S.honor.map(h => h.kind).filter(Boolean))];
+  return `
+<section class="band" id="archive"><div class="wrap">
+  <h2 class="sec-title">على ضفاف الستين</h2>
+  <p class="lead">سلسلة منشورات ترسم لنا مسيرة امتدت ستين عاماً، وتوثّق الخطوات الأولى وجمالها.</p>
+  <div class="gal">
+    ${S.gallery.map(g => `<figure><div class="ph">${(g.mediaId || g.url) ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div><figcaption>${esc(g.title)}</figcaption></figure>`).join("")}
+  </div>
+
+  <h2 class="sec-title" id="honor" style="margin-top:64px">سجل التكريم</h2>
+  <p class="lead">أرشيف بصري لحفلات التكريم وتخريج الحافظات في بدايات الجمعية ويومنا الحاضر.</p>
+  ${S.honor.length ? `
+  ${cats.length > 1 ? `<div class="filters" id="cats"><button class="on" data-c="">الكل</button>${cats.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
+  <div class="gal" id="honorList"></div>` : `<div class="empty dk">سيُنشر سجل التكريم هنا قريباً.</div>`}
+</div></section>`;
+}
+function drawHonor(cat = "") {
+  const box = $("#honorList"); if (!box) return;
+  box.innerHTML = S.honor.filter(h => !cat || h.kind === cat).map(h =>
+    `<figure><div class="ph">${(h.mediaId || h.url) ? `<img data-m="h:${h.id}" alt="${esc(h.title)}">` : ""}</div>
+     <figcaption><b>${esc(h.title)}</b>${h.kind || h.year ? `<br><span class="muted">${esc([h.kind, h.year].filter(Boolean).join(" · "))}</span>` : ""}${h.text ? `<br>${esc(h.text)}` : ""}</figcaption></figure>`).join("");
+  lazyMedia(box);
+}
+
+/* ---------- صندوق البث والعد التنازلي ---------- */
+let timer;
+function tickLive() {
+  const box = $("#liveBox"); if (!box) return;
+  const items = [...S.broadcasts.map(b => ({ ...b, type: "b" })), ...S.forum.map(f => ({ ...f, type: "f" }))]
+    .filter(x => Date.parse(x.at)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const now = Date.now();
+  const cur = items.find(x => now >= Date.parse(x.at) && now < Date.parse(x.at) + (x.minutes || 20) * 60000);
+  const nxt = cur || items.find(x => Date.parse(x.at) > now);
+  if (!nxt) { box.innerHTML = `<p class="done">شكراً لكل من شاركنا فرحة ستين عاماً من النور.</p>`; return; }
+  const isB = nxt.type === "b", zoom = nxt.zoomUrl || S.settings.zoomUrl, quiz = nxt.quizUrl || S.settings.quizUrl;
+  const label = isB ? `اللقاء ${AR(nxt.n)} · ${when(nxt)} · ${range(nxt)}` : `${nxt.title} · ${when(nxt)} · ${range(nxt)}`;
+  let html;
+  if (cur) {
+    html = `<p class="now"><i></i> ${isB ? "البث مباشر الآن" : "الملتقى مستمر الآن"}</p><p class="lbl">${label}</p>`;
+  } else {
+    let s = Math.floor((Date.parse(nxt.at) - now) / 1000);
+    const u = [["يوم", 86400], ["ساعة", 3600], ["دقيقة", 60], ["ثانية", 1]].map(([n, k]) => { const v = Math.floor(s / k); s -= v * k; return `<div><b>${AR(String(v).padStart(2, "0"))}</b>${n}</div>`; });
+    html = `<p class="lbl">${isB ? "البث القادم" : "الملتقى القادم"} — ${label}</p><div class="count">${u.join("")}</div>`;
+  }
+  const btns = isB ? `${link(zoom, "انضمي للبث على زوم", "btn sky")}${link(quiz, "المسابقة", "btn ghost lt")}` : `${link(S.settings.mapUrl, "موقع الملتقى", "btn sky")}`;
+  // نحدّث الأزرار فقط عند تغيّر الحالة حتى لا يعاد رسمها كل ثانية
+  const key = (cur ? "c" : "n") + nxt.id;
+  if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="lv"></div><div class="row">${btns}</div>`; }
+  $(".lv", box).innerHTML = html;
+}
+
+/* ---------- صفحة مبادرة ---------- */
+function fieldHTML(f) {
+  const r = f.req ? " required" : "", star = f.req ? " *" : "";
+  if (f.type === "text") return `<label>${f.label}${star}<input type="text" name="${f.k}" maxlength="120"${r}></label>`;
+  if (f.type === "area") return `<label>${f.label}${star}<textarea name="${f.k}" maxlength="1500"${r}></textarea></label>`;
+  if (f.type === "select") return `<label>${f.label}<select name="${f.k}">${f.opts.map(o => `<option>${o}</option>`).join("")}</select></label>`;
+  if (f.type === "image") return `<div class="lab">${f.label}${star}<span class="drop" data-k="${f.k}"><span>اضغطي لاختيار صورة</span></span><input type="file" accept="image/*" hidden data-file="${f.k}"></div>`;
+  if (f.type === "families") return `<div class="lab">${f.label}${star}<div id="fam"></div><button type="button" class="btn sm ghost" id="addFam">+ إضافة عائلة</button></div>`;
+  return "";
+}
+const famRow = () => `<div class="fam"><input type="text" placeholder="الجدة" maxlength="80"><input type="text" placeholder="الأم" maxlength="80"><input type="text" placeholder="الحفيدة" maxlength="80"></div>`;
+
+function initPage(id) {
+  const x = C.INITIATIVES.find(i => i.id === id);
+  if (!x) return `<div class="wrap"><div class="empty">الصفحة غير موجودة. <a class="crumb" href="#/">الرئيسية</a></div></div>`;
+  let body = "";
+  if (x.kind === "form") {
+    body = `<form class="form" id="f" novalidate>${x.fields.map(fieldHTML).join("")}
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check"><input type="checkbox" name="consent"> أوافق على نشر مشاركتي ضمن فعاليات الستين.</label>
+      <p class="err" id="err" role="alert"></p>
+      <div class="row"><button class="btn" id="send" type="submit">إرسال المشاركة</button>
+      ${x.card ? `<button class="btn ghost" id="dl" type="button">تحميل الرسالة كبطاقة</button>` : ""}</div></form>`;
+  } else if (x.kind === "mail") {
+    body = `<div class="card dark" style="max-width:640px"><h3>أرسلي كلمتكم مباشرة</h3><p>البريد: <b dir="ltr">${esc(S.settings.email)}</b></p>
+      <div class="row"><a class="btn sky" href="mailto:${esc(S.settings.email)}?subject=${encodeURIComponent("لرفاق الدرب كلمة - ستون عاماً من النور")}">إرسال بريد</a></div></div>`;
+  } else {
+    body = `<div class="card dark" style="max-width:640px"><h3>تابعونا</h3><p>${esc(S.settings.socialNote || "")}</p>
+      <div class="row">${link(S.settings.telegramUrl, "قناة تيليجرام", "btn sky")}</div></div>`;
+  }
+  return `<div class="wrap fade"><a class="crumb" href="#/initiatives">→ المبادرات</a>
+    <h2 class="sec-title">${esc(x.title)}</h2><p class="lead">${esc(x.intro)}</p>${body}
+    <p class="impact"><b>الأثر المأمول:</b> ${esc(x.impact)}</p>
+    <div id="wall"></div></div>`;
+}
+
+function initAfter(id) {
+  const x = C.INITIATIVES.find(i => i.id === id); if (!x) return;
+  // مشاركات معتمدة للنشر
+  if (x.kind === "form") DB.approved(id).then(list => {
+    if (!list.length) return;
+    $("#wall").innerHTML = `<h3 class="sub">من مشاركاتكم</h3><div class="gal">${list.map(s => `<figure>${s.image ? `<div class="ph"><img class="ok" src="${s.image}" alt=""></div>` : ""}<figcaption><b>${esc(s.name || "")}</b>${s.text ? `<br>${esc(s.text)}` : ""}</figcaption></figure>`).join("")}</div>`;
+  }).catch(() => {});
+  if (x.kind !== "form") return;
+  const f = $("#f"), imgs = {}; let fams = 0;
+  const addFam = () => { $("#fam").insertAdjacentHTML("beforeend", famRow()); fams++; };
+  if ($("#fam")) { addFam(); $("#addFam").onclick = addFam; }
+  f.querySelectorAll(".drop").forEach(d => {
+    const inp = f.querySelector(`[data-file="${d.dataset.k}"]`);
+    d.onclick = () => inp.click();
+    inp.onchange = async () => {
+      if (!inp.files[0]) return;
+      try { imgs[d.dataset.k] = await U.shrink(inp.files[0]); d.innerHTML = `<img src="${imgs[d.dataset.k]}" alt="معاينة">`; }
+      catch (e) { $("#err").textContent = e.message; }
+    };
+  });
+  const collect = () => {
+    const d = {};
+    x.fields.forEach(fl => {
+      if (fl.type === "image") d[fl.k] = imgs[fl.k] || "";
+      else if (fl.type === "families") d.families = [...f.querySelectorAll(".fam")].map(r => [...r.querySelectorAll("input")].map(i => i.value.trim())).filter(r => r.some(Boolean));
+      else d[fl.k] = (f.elements[fl.k].value || "").trim();
+    });
+    return d;
   };
-  $("#f").onsubmit = async e => {
-    e.preventDefault();
-    const f = e.target, err = $("#err"); err.textContent = "";
+  const missing = d => x.fields.find(fl => fl.req && (fl.type === "families" ? !d.families.length : !d[fl.k]));
+  const makeCard = async d => Card.make({ title: x.cardTitle, to: d.to, text: d.text, from: d.name });
+  if ($("#dl")) $("#dl").onclick = async () => {
+    const d = collect(), err = $("#err"); err.textContent = "";
+    if (!d.text) return err.textContent = "اكتبي رسالتك أولاً.";
+    Card.download(await makeCard(d), x.cardTitle);
+  };
+  f.onsubmit = async e => {
+    e.preventDefault(); const err = $("#err"); err.textContent = "";
     if (f.website.value) return;
-    const name = f.name.value.trim(), text = f.text.value.trim();
-    if (!name) return err.textContent = "فضلاً اكتبي اسمك.";
-    if (!text && !img) return err.textContent = "أضيفي كلمة أو صورة على الأقل.";
-    if (!f.consent.checked) return err.textContent = "نحتاج موافقتك على استخدام المشاركة.";
+    const d = collect(), m = missing(d);
+    if (m) return err.textContent = `فضلاً عبّي: ${m.label}`;
+    if (!f.consent.checked) return err.textContent = "نحتاج موافقتك على نشر المشاركة.";
     const b = $("#send"); b.disabled = true; b.textContent = "جارٍ الإرسال…";
     try {
-      const r = await post({ action: "submit", initiative: id, name, text, image: img });
-      if (!r.ok) throw new Error(r.error || "تعذّر الإرسال");
-      view.innerHTML = `<div class="wrap fade"><div class="card dark" style="max-width:560px"><h3>شكراً ${esc(name)}</h3><p>وصلتنا مشاركتك، جزاكِ الله خيراً.</p><a class="btn sky" href="#/initiatives" style="align-self:start">العودة للمبادرات</a></div></div>`;
-    } catch (x) { err.textContent = "تعذّر الإرسال، حاولي مرة أخرى."; b.disabled = false; b.textContent = "إرسال المشاركة"; }
+      await DB.submit(id, d);
+      let cardHTML = "";
+      if (x.card) { const cv = await makeCard(d); window.__card = cv; cardHTML = `<img class="cardprev" src="${cv.toDataURL("image/jpeg", .85)}" alt="بطاقة رسالتك"><button class="btn sky" id="dl2">تحميل البطاقة</button>`; }
+      view.innerHTML = `<div class="wrap fade"><div class="thanks"><h2>شكراً${d.name ? " " + esc(d.name) : ""} 🤍</h2><p>وصلتنا مشاركتك، جزاكِ الله خيراً.</p>${cardHTML}<a class="btn ghost" href="#/initiatives">العودة للمبادرات</a></div></div>`;
+      if (x.card) $("#dl2").onclick = () => Card.download(window.__card, x.cardTitle);
+      scrollTo(0, 0);
+    } catch (ex) { err.textContent = "تعذّر الإرسال، حاولي مرة أخرى."; b.disabled = false; b.textContent = "إرسال المشاركة"; }
   };
-};
-
-pages.banks = async () => {
-  const d = await getData();
-  return `<div class="wrap fade"><a class="crumb" href="#/initiatives">→ المبادرات التفاعلية</a>
-  <h2 class="sec-title">على ضفاف الستين</h2>
-  ${d.gifs.length ? `<div class="masonry">${d.gifs.map(g => `<figure><img loading="lazy" src="${esc(g.src)}" alt="${esc(g.caption || "")}">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}</figure>`).join("")}</div>`
-    : `<div class="empty">ستُعرض هنا الصور المتحركة قريباً.</div>`}</div>`;
-};
-
-pages.honor = async () => {
-  const d = await getData();
-  const cats = [...new Set(d.honor.map(h => h.category).filter(Boolean))];
-  return `<div class="wrap fade"><a class="crumb" href="#/initiatives">→ المبادرات التفاعلية</a>
-  <h2 class="sec-title">سجل التكريم</h2>
-  <p class="lead">أسماء من كرّمتهم الجمعية في ملتقى الستين وحفلات التخريج.</p>
-  ${d.honor.length ? `<input class="search" id="q" type="search" placeholder="ابحثي بالاسم…" aria-label="بحث">
-  <div class="filters" id="cats"><button class="on" data-c="">الكل</button>${cats.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-  <div class="masonry" id="list"></div>` : `<div class="empty">سيُنشر سجل التكريم هنا بعد الحفل.</div>`}</div>`;
-};
-pages.honor.after = async () => {
-  const d = await getData(); if (!d.honor.length) return;
-  let cat = "", q = "";
-  const draw = () => $("#list").innerHTML = d.honor.filter(h => (!cat || h.category === cat) && (!q || String(h.name).includes(q)))
-    .map(h => `<div class="entry">${h.photo ? `<img src="${esc(h.photo)}" alt="" style="border-radius:12px;margin-bottom:10px">` : ""}<b>${esc(h.name)}</b><br>${esc(h.category || "")}${h.ceremony ? ` · ${esc(h.ceremony)}` : ""}</div>`).join("") || `<div class="empty">لا نتائج.</div>`;
-  $("#q").oninput = e => { q = e.target.value.trim(); draw(); };
-  $("#cats").onclick = e => { if (e.target.dataset.c === undefined) return; cat = e.target.dataset.c; [...$("#cats").children].forEach(b => b.classList.toggle("on", b === e.target)); draw(); };
-  draw();
-};
-
-pages.live = async () => {
-  const d = await getData();
-  return `<div class="band"><div class="wrap fade" style="color:#fff">
-  <h2 class="sec-title">نفخر ستين عاماً من النور</h2>
-  <p class="lead">بثّ مباشر لكل يوم من أيام الملتقى، ولكل بثّ مسابقته.</p>
-  <div class="grid">${C.DAYS.map(x => {
-    const s = d.schedule.find(s => +s.day === x.id) || {};
-    return `<div class="card dark" style="border:1px solid rgba(255,255,255,.18)"><span class="pill" style="align-self:start">${esc(x.title)}</span><h3>${esc(x.subtitle)}</h3>
-      <div class="count" data-date="${esc(s.date || x.date || "")}"></div>
-      ${(s.zoom || C.ZOOM_URL) ? `<a class="btn sky" href="${esc(s.zoom || C.ZOOM_URL)}" target="_blank" rel="noopener">انضمي للبث</a>` : `<span class="muted">رابط البث قريباً</span>`}
-      <a class="btn ghost" style="color:#fff;border-color:#fff" href="#/quiz/${x.id}">مسابقة اليوم</a></div>`;
-  }).join("")}</div></div></div>`;
-};
-let timer;
-pages.live.after = () => {
-  const els = [...document.querySelectorAll(".count")];
-  const tick = () => els.forEach(el => {
-    const t = Date.parse(el.dataset.date); if (!t) return el.innerHTML = `<span class="muted">سيُعلن الموعد قريباً</span>`;
-    let s = Math.max(0, Math.floor((t - Date.now()) / 1000));
-    const u = [["يوم", 86400], ["ساعة", 3600], ["دقيقة", 60]].map(([n, k]) => { const v = Math.floor(s / k); s -= v * k; return `<div><b>${AR(v)}</b>${n}</div>`; });
-    el.innerHTML = u.join("");
-  });
-  tick(); clearInterval(timer); timer = setInterval(tick, 30000);
-};
-
-pages.quiz = async day => {
-  const d = await getData();
-  if (!day) return `<div class="wrap fade"><h2 class="sec-title">مسابقة ستون عاماً من النور</h2><div class="grid">${C.DAYS.map(x =>
-    `<a class="card dark" href="#/quiz/${x.id}"><span class="no">${AR(x.id)}</span><h3>مسابقة ${esc(x.title)}</h3><p>${esc(x.subtitle)}</p><span class="go">ابدئي ←</span></a>`).join("")}</div></div>`;
-  const z = (d.quizzes || []).find(q => +q.day === +day) || {};
-  const qs = (d.questions || {})[day] || [];
-  const head = `<div class="wrap fade"><a class="crumb" href="#/quiz">→ المسابقة</a><h2 class="sec-title">مسابقة اليوم ${AR(day)}</h2>`;
-  if (z.type === "link" && z.url) return `${head}<p class="lead">المسابقة عبر نموذج خارجي.</p><a class="btn sky" href="${esc(z.url)}" target="_blank" rel="noopener">افتحي المسابقة</a></div>`;
-  if (z.type === "built" && qs.length) return `${head}<form class="form" id="qf" style="max-width:760px">
-    <label>الاسم<input type="text" name="name" required maxlength="80"></label>
-    ${qs.map((q, i) => `<div class="q"><h3>${AR(i + 1)}. ${esc(q.q)}</h3>${q.options.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join("")}</div>`).join("")}
-    <p class="err" id="err" role="alert"></p><button class="btn" type="submit">إرسال الإجابات</button></form></div>`;
-  return `${head}<div class="empty">ستُفتح مسابقة هذا اليوم عند بدء البث.</div></div>`;
-};
-pages.quiz.after = day => {
-  const f = $("#qf"); if (!f) return;
-  f.onsubmit = async e => {
-    e.preventDefault(); const name = f.name.value.trim(), err = $("#err");
-    const qs = ((cache.questions || {})[day] || []);
-    const answers = qs.map((_, i) => (f.querySelector(`input[name=q${i}]:checked`) || {}).value ?? "");
-    if (!name) return err.textContent = "فضلاً اكتبي اسمك.";
-    if (answers.includes("")) return err.textContent = "أجيبي عن كل الأسئلة.";
-    try { const r = await post({ action: "quiz", day, name, answers }); if (!r.ok) throw 0; f.outerHTML = `<div class="card dark"><h3>تم الإرسال</h3><p>بالتوفيق ${esc(name)}!</p></div>`; }
-    catch (x) { err.textContent = "تعذّر الإرسال، حاولي مرة أخرى."; }
-  };
-};
-
-pages.notfound = () => `<div class="wrap"><div class="empty">الصفحة غير موجودة. <a href="#/" class="crumb">الرئيسية</a></div></div>`;
+}
 
 /* ---------- التوجيه ---------- */
+let rendered = false, lockTimer;
+const adminUser = () => new Promise(res => { let d = 0; const t = setTimeout(() => { if (!d) { d = 1; res(null); } }, 4000); DB.auth.onChange(u => { if (!d) { d = 1; clearTimeout(t); res(u); } }); });
+function lockPage() {
+  document.body.classList.add("locked"); clearInterval(timer);
+  const at = Date.parse(S.settings.launchAt || "");
+  view.innerHTML = `<section class="hero soon"><img class="rays" src="assets/img/el-halfrays-blue.png" alt="" aria-hidden="true">
+    <div class="soon-in fade"><img class="logo" src="assets/img/logo60-white.png" alt="ستون عاماً من النور">
+    <h1>${esc(S.settings.lockText || "قريباً")}</h1><div id="soonCount"></div></div></section>`;
+  clearInterval(lockTimer);
+  const tick = () => {
+    const el = $("#soonCount"); if (!el) return clearInterval(lockTimer);
+    let s = Math.floor((at - Date.now()) / 1000);
+    if (!at || s <= 0) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div class="count">${[["يوم", 86400], ["ساعة", 3600], ["دقيقة", 60], ["ثانية", 1]].map(([n, k]) => { const v = Math.floor(s / k); s -= v * k; return `<div><b>${AR(String(v).padStart(2, "0"))}</b>${n}</div>`; }).join("")}</div>`;
+  };
+  tick(); lockTimer = setInterval(tick, 1000);
+}
 async function route() {
-  const [, p = "", a] = location.hash.replace(/^#\/?/, "/" ).split("/");
-  const key = { "": "home", i: "initiative" }[p] || p;
-  document.querySelectorAll(".nav a").forEach(l => l.classList.toggle("on", l.getAttribute("href") === "#/" + p));
-  const page = pages[key] || pages.notfound;
-  view.innerHTML = `<div class="wrap"><div class="empty">…</div></div>`;
-  view.innerHTML = await page(a);
-  if (page.after) page.after(a);
-  scrollTo(0, 0); view.focus({ preventScroll: true });
+  const parts = location.hash.replace(/^#\/?/, "").split("/");
+  const key = parts[0] || "";
+  document.querySelectorAll(".nav a").forEach(l => l.classList.toggle("on", l.getAttribute("href") === "#/" + key));
+  if (!S) { view.innerHTML = `<div class="wrap"><div class="empty">…</div></div>`; await load(); S.admin = S.settings.locked ? await adminUser() : null; }
+  if (S.settings.locked) {
+    if (!S.admin) { rendered = false; return lockPage(); }
+    if (!$("#prevBar")) document.body.insertAdjacentHTML("afterbegin", `<div id="prevBar" class="prevbar">الموقع مغلق للزوار حالياً — أنتِ تشاهدينه كمسؤولة. <a href="admin.html">لوحة الإدارة</a></div>`);
+  }
+  if (key === "i") {
+    rendered = false; clearInterval(timer);
+    view.innerHTML = initPage(parts[1]); initAfter(parts[1]); scrollTo(0, 0); return;
+  }
+  if (!rendered) {
+    view.innerHTML = hero() + liveSection() + forumSection() + initSection() + archiveSection();
+    rendered = true; drawHonor(); lazyMedia(view);
+    const cats = $("#cats"); if (cats) cats.onclick = e => { const c = e.target.dataset.c; if (c === undefined) return; [...cats.children].forEach(b => b.classList.toggle("on", b === e.target)); drawHonor(c); };
+    tickLive(); clearInterval(timer); timer = setInterval(tickLive, 1000);
+  }
+  const t = SECTIONS.includes(key) ? document.getElementById(key) : null;
+  if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); else scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
 route();

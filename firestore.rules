@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ← ضعي هنا بريد كل مسؤولة تدخل لوحة الإدارة
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email in ['ضعي-بريدك@example.com'];
+    }
+
+    // محتوى الموقع: قراءة للجميع، تعديل للمسؤولات فقط
+    match /{coll}/{id} {
+      allow read: if coll in ['settings','broadcasts','forum','gallery','honor','media'];
+      allow write: if isAdmin() && coll in ['settings','broadcasts','forum','gallery','honor','media'];
+    }
+
+    // المشاركات: أي زائرة تضيف مشاركة (غير معتمدة)، والقراءة للمعتمدة أو للمسؤولات
+    match /submissions/{id} {
+      allow create: if request.resource.data.approved == false
+                    && request.resource.data.initiative is string
+                    && request.resource.data.keys().hasOnly(['initiative','name','who','to','text','image','families','approved','createdAt'])
+                    && (!('image' in request.resource.data) || request.resource.data.image.size() < 900000)
+                    && (!('text' in request.resource.data) || request.resource.data.text.size() <= 1600);
+      allow read: if resource.data.approved == true || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+  }
+}
