@@ -1,9 +1,10 @@
-// ===== إعدادات الموقع الثابتة =====
-// المحتوى المتغير (المواعيد، الروابط، الفائزات، المعرض، المشاركات) يُدار كله من لوحة الإدارة /admin.html
 window.CONFIG = {
   // بيانات مشروع Firebase (من Project settings > Your apps > Web app). اتركيها فارغة لتشغيل وضع التجربة.
   FIREBASE: {
-    apiKey: "", authDomain: "", projectId: "", appId: ""
+    apiKey: "AIzaSyBH8X2onmd3qCIwyur4fqOJMjUU-Akk_fo",
+    authDomain: "sittoon.firebaseapp.com",
+    projectId: "sittoon",
+    appId: "1:1024292236504:web:89f52cacea42418889fbad"
   },
 
   TITLE: "ستون عاماً من النور",
