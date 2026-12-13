@@ -8,19 +8,22 @@ const TABS = [["live", "البث والمسابقة"], ["forum", "الملتقى
 let tab = "live";
 
 /* ---------- الدخول ---------- */
-DB.auth.onChange(u => u ? shell() : login());
+DB.auth.onChange(async u => {
+  if (!u) return login();
+  if (!(await DB.isAdmin())) { await DB.auth.logout(); login(); $("#err").textContent = `الحساب ${u.email || ""} غير مصرّح له بدخول لوحة الإدارة.`; return; }
+  window.__user = u; shell();
+});
 $("#out").onclick = () => DB.auth.logout();
 
 function login() {
   $("#out").hidden = true;
-  app.innerHTML = `<form class="panel login" id="lf"><h3>تسجيل الدخول</h3>
-    <label>البريد الإلكتروني<input type="email" name="e" required autocomplete="username"></label>
-    <label style="margin-top:10px">كلمة المرور<input type="password" name="p" required autocomplete="current-password"></label>
-    <p class="err" id="err" role="alert"></p><button class="btn">دخول</button></form>`;
-  $("#lf").onsubmit = async e => {
-    e.preventDefault();
-    try { await DB.auth.login(e.target.e.value.trim(), e.target.p.value); }
-    catch (x) { $("#err").textContent = "البريد أو كلمة المرور غير صحيحة."; }
+  app.innerHTML = `<div class="panel login" style="text-align:center"><h3>تسجيل الدخول</h3>
+    <p class="cnt" style="margin-bottom:14px">ادخلي بحساب قوقل المصرّح له بالإدارة.</p>
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" id="gl">الدخول بحساب قوقل</button></div>`;
+  $("#gl").onclick = async () => {
+    try { await DB.auth.login(); }
+    catch (x) { $("#err").textContent = x.code === "auth/popup-closed-by-user" ? "" : "تعذّر الدخول: " + (x.code || x.message); }
   };
 }
 
@@ -28,6 +31,7 @@ function shell() {
   $("#out").hidden = false;
   app.innerHTML = `${DB.mode === "demo" ? `<div class="demo">وضع التجربة: ما تتغير إلا بهذا المتصفح، وما يظهر للزوار. يشتغل الربط الحقيقي بعد إضافة بيانات Firebase في config.js.</div>` : ""}
     <div class="panel" id="siteState"></div>
+    <p class="cnt" style="margin-bottom:8px">مسجلة الدخول: <b dir="ltr">${esc(window.__user.email || "")}</b></p>
     <nav class="tabs" id="tabs">${TABS.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${t}</button>`).join("")}</nav><div id="body"></div>`;
   $("#tabs").onclick = e => { const t = e.target.dataset.t; if (!t) return; tab = t; [...$("#tabs").children].forEach(b => b.classList.toggle("on", b.dataset.t === t)); render(); };
   siteState(); render();

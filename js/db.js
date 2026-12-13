@@ -43,7 +43,7 @@ if (useFB) {
     async del(c, id) { await col(c).doc(id).delete(); },
     auth: {
       onChange: cb => au.onAuthStateChanged(cb),
-      login: (e, p) => au.signInWithEmailAndPassword(e, p),
+      login: () => au.signInWithPopup(new firebase.auth.GoogleAuthProvider()),
       logout: () => au.signOut()
     }
   };
@@ -81,6 +81,8 @@ const mediaCache = new Map();
 
 window.DB = {
   mode: I.mode, auth: I.auth, raw: I,
+  // هل الحساب الحالي مصرّح له؟ القواعد وحدها تقرر (قراءة adminCheck مسموحة للمسؤولات فقط)
+  async isAdmin() { try { await I.get("adminCheck", "ping"); return true; } catch (e) { return false; } },
   async settings() { return { ...C.SETTINGS, ...(await I.get("settings", "main").catch(() => null) || {}) }; },
   saveSettings: s => I.set("settings", "main", s),
   broadcasts: () => merged("broadcasts", C.BROADCASTS),

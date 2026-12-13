@@ -34,8 +34,9 @@ function hero() {
   <div class="hero-in fade">
     <div>
       <span class="rule"></span>
-      <h1>نفخر ستين عاماً<br>من النور</h1>
+      <h1>نفخر بستين عاماً<br>من النور</h1>
       <div class="live-box" id="liveBox"></div>
+      <nav class="quick" aria-label="اختصارات"><a href="#/live">البث والمسابقة</a><a href="#/forum">الملتقى</a><a href="#/initiatives">المبادرات</a><a href="#/archive">ضفاف الستين</a></nav>
     </div>
     <img class="logo" src="assets/img/logo60-white.png" alt="شعار ستون عاماً من النور">
   </div>
@@ -46,7 +47,7 @@ function liveSection() {
   const q = C.QUIZ;
   return `
 <section class="wrap" id="live">
-  <h2 class="sec-title">نفخر ستين عاماً من النور</h2>
+  <h2 class="sec-title">نفخر بستين عاماً من النور</h2>
   <p class="lead">١٠ لقاءات بثّ مباشر عبر زوم، من الأحد إلى الخميس لمدة أسبوعين، كل لقاء من ٧:٠٠ إلى ٧:٢٠ مساءً، ولكل لقاء مسابقته وفائزته.</p>
   <div class="days">
     ${S.broadcasts.map(b => {
@@ -181,8 +182,8 @@ function initPage(id) {
       <div class="row">${link(S.settings.telegramUrl, "قناة تيليجرام", "btn sky")}</div></div>`;
   }
   return `<div class="wrap fade"><a class="crumb" href="#/initiatives">→ المبادرات</a>
-    <h2 class="sec-title">${esc(x.title)}</h2><p class="lead">${esc(x.intro)}</p>${body}
-    <p class="impact"><b>الأثر المأمول:</b> ${esc(x.impact)}</p>
+    <h2 class="sec-title">${esc(x.title)}</h2><p class="lead">${esc(x.intro)}</p>
+    <p class="impact"><b>الأثر المأمول:</b> ${esc(x.impact)}</p>${body}
     <div id="wall"></div></div>`;
 }
 
@@ -262,7 +263,7 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   const key = parts[0] || "";
   document.querySelectorAll(".nav a").forEach(l => l.classList.toggle("on", l.getAttribute("href") === "#/" + key));
-  if (!S) { view.innerHTML = `<div class="wrap"><div class="empty">…</div></div>`; await load(); S.admin = S.settings.locked ? await adminUser() : null; }
+  if (!S) { view.innerHTML = `<div class="wrap"><div class="empty">…</div></div>`; await load(); { const u = S.settings.locked ? await adminUser() : null; S.admin = u ? await DB.isAdmin() : false; } }
   if (S.settings.locked) {
     if (!S.admin) { rendered = false; return lockPage(); }
     if (!$("#prevBar")) document.body.insertAdjacentHTML("afterbegin", `<div id="prevBar" class="prevbar">الموقع مغلق للزوار حالياً — أنتِ تشاهدينه كمسؤولة. <a href="admin.html">لوحة الإدارة</a></div>`);
