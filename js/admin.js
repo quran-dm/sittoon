@@ -117,7 +117,7 @@ async function subs(b) {
   const draw = () => {
     const mine = all.filter(s => s.initiative === curInit), def = x();
     $("#list").innerHTML = mine.length ? mine.map(s => `<div class="panel sub-card" data-id="${s.id}">
-      <div class="row"><span class="badge ${s.approved ? "ok" : ""}">${s.approved ? "معتمدة للنشر" : "غير معتمدة"}</span><span class="cnt">${new Date(s.createdAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })}</span></div>
+      <div class="row"><span class="badge ${s.approved ? "ok" : ""}">${s.approved ? "معتمدة للنشر" : "غير معتمدة"}</span><span class="badge ${s.consent ? "ok" : ""}" style="${s.consent ? "" : "background:#fbe3df;color:#a63a2f"}">${s.consent ? "وافقت على النشر" : "لم توافق على النشر"}</span><span class="cnt">${new Date(s.createdAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })}</span></div>
       ${def.fields.map(f => f.type === "image" ? (s[f.k] ? `<img class="big" src="${s[f.k]}" alt="">` : "")
         : f.type === "families" ? `<div class="kv"><b>${f.label}:</b><br>${(s.families || []).map(r => esc(r.filter(Boolean).join(" ← "))).join("<br>")}</div>`
         : s[f.k] ? `<div class="kv"><b>${f.label}:</b> ${esc(s[f.k]).replace(/\n/g, "<br>")}</div>` : "").join("")}
@@ -129,7 +129,7 @@ async function subs(b) {
   $("#list").onclick = guard(async e => {
     const bt = e.target.closest(".btn"); if (!bt) return;
     const p = bt.closest("[data-id]"), s = all.find(i => i.id === p.dataset.id), def = x();
-    if (bt.textContent.includes("اعتماد")) { s.approved = !s.approved; await DB.setApproved(s.id, s.approved); draw(); }
+    if (bt.textContent.includes("اعتماد")) { if (!s.approved && !s.consent && !confirm("صاحبة المشاركة لم توافق على النشر. هل تريدين اعتمادها للنشر؟")) return; s.approved = !s.approved; await DB.setApproved(s.id, s.approved); draw(); }
     else if (bt.textContent.includes("البطاقة")) Card.download(await Card.make({ title: def.cardTitle, to: s.to, text: s.text, from: s.name }), `${def.cardTitle} - ${s.name || ""}`);
     else if (bt.textContent.includes("حذف") && confirm("حذف هذه المشاركة نهائياً؟")) { await DB.delSub(s.id); all.splice(all.indexOf(s), 1); draw(); }
   });
