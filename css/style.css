@@ -166,3 +166,24 @@ body.locked .nav{display:none}
 .soon .count{justify-content:center}
 .prevbar{position:sticky;top:0;z-index:40;background:#fff4d6;color:#6b4e00;text-align:center;padding:8px 14px;font-size:15px;font-weight:600}
 .prevbar a{text-decoration:underline}
+
+/* اختصارات الأقسام في الواجهة */
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.quick a{padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.55);color:#fff;font-size:15px;font-weight:600;background:rgba(255,255,255,.08);backdrop-filter:blur(4px)}
+.quick a:hover{background:rgba(255,255,255,.22)}
+.impact{margin:4px 0 22px}
+@media(max-width:760px){
+  .hero{min-height:0;padding:26px 18px 30px;align-items:flex-start}
+  .hero .logo{width:112px}
+  .hero-in{gap:14px}
+  .hero .rule{margin-bottom:12px;width:80px}
+  .hero h1{font-size:30px}
+  .live-box{margin-top:14px}
+  .live-box .count{gap:8px;justify-content:center}
+  .live-box .count div{min-width:64px;padding:8px}
+  .live-box .row{justify-content:center}
+  .quick{justify-content:center;margin-top:16px}
+  .quick a{font-size:14px;padding:6px 13px}
+}
+@media(max-width:700px){.top .nav{display:none}.quick{display:grid;grid-template-columns:1fr 1fr;width:100%}.quick a{text-align:center}}
+.brand{flex-shrink:0}.top{flex-wrap:wrap;row-gap:6px}
