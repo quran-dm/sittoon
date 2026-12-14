@@ -161,7 +161,7 @@ function fieldHTML(f) {
   if (f.type === "families") return `<div class="lab">${f.label}${star}<div id="fam"></div><button type="button" class="btn sm ghost" id="addFam">+ إضافة عائلة</button></div>`;
   return "";
 }
-const famRow = () => `<div class="fam"><input type="text" placeholder="الجدة" maxlength="80"><input type="text" placeholder="الأم" maxlength="80"><input type="text" placeholder="الحفيدة" maxlength="80"></div>`;
+const famRow = n => `<div class="fam"><div class="fam-h"><b>العائلة ${n}</b><button type="button" class="fam-x" aria-label="حذف هذه العائلة">حذف ✕</button></div><div class="fam-g"><label>الجدة<input type="text" maxlength="80"></label><label>الأم<input type="text" maxlength="80"></label><label>الحفيدة<input type="text" maxlength="80"></label></div></div>`;
 
 function initPage(id) {
   const x = C.INITIATIVES.find(i => i.id === id);
@@ -170,7 +170,7 @@ function initPage(id) {
   if (x.kind === "form") {
     body = `<form class="form" id="f" novalidate>${x.fields.map(fieldHTML).join("")}
       <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <label class="check"><input type="checkbox" name="consent"> أوافق على نشر مشاركتي ضمن فعاليات الستين.</label>
+      <label class="check"><input type="checkbox" name="consent"> أوافق على نشر مشاركتي ضمن فعاليات الستين (اختياري).</label>
       <p class="err" id="err" role="alert"></p>
       <div class="row"><button class="btn" id="send" type="submit">إرسال المشاركة</button>
       ${x.card ? `<button class="btn ghost" id="dl" type="button">تحميل الرسالة كبطاقة</button>` : ""}</div></form>`;
@@ -196,8 +196,16 @@ function initAfter(id) {
   }).catch(() => {});
   if (x.kind !== "form") return;
   const f = $("#f"), imgs = {}; let fams = 0;
-  const addFam = () => { $("#fam").insertAdjacentHTML("beforeend", famRow()); fams++; };
-  if ($("#fam")) { addFam(); $("#addFam").onclick = addFam; }
+  const renum = () => $("#fam").querySelectorAll(".fam").forEach((r, i) => r.querySelector(".fam-h b").textContent = "العائلة " + (i + 1));
+  const addFam = () => { $("#fam").insertAdjacentHTML("beforeend", famRow($("#fam").children.length + 1)); fams++; };
+  if ($("#fam")) {
+    addFam(); $("#addFam").onclick = addFam;
+    $("#fam").addEventListener("click", e => {
+      const b = e.target.closest(".fam-x"); if (!b) return;
+      b.closest(".fam").remove();
+      if (!$("#fam").children.length) addFam(); else renum();
+    });
+  }
   f.querySelectorAll(".drop").forEach(d => {
     const inp = f.querySelector(`[data-file="${d.dataset.k}"]`);
     d.onclick = () => inp.click();
@@ -227,8 +235,8 @@ function initAfter(id) {
     e.preventDefault(); const err = $("#err"); err.textContent = "";
     if (f.website.value) return;
     const d = collect(), m = missing(d);
+    d.consent = !!f.consent.checked;
     if (m) return err.textContent = `فضلاً عبّي: ${m.label}`;
-    if (!f.consent.checked) return err.textContent = "نحتاج موافقتك على نشر المشاركة.";
     const b = $("#send"); b.disabled = true; b.textContent = "جارٍ الإرسال…";
     try {
       await DB.submit(id, d);

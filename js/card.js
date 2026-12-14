@@ -21,37 +21,49 @@ function wrap(ctx, text, maxW) {
 async function make({ title, to, text, from }) {
   await Promise.all(["300 40px Bahij", "600 40px Bahij", "800 40px Bahij"].map(f => document.fonts.load(f, "أبت")));
   const [bg, logo, wsa] = await Promise.all([img("assets/img/bg-a4-dark.jpg"), img("assets/img/logo60-white.png"), img("assets/img/wsa-white.png")]);
+  const m = document.createElement("canvas").getContext("2d");
+  m.direction = "rtl";
+
+  // قياسات الأقسام
+  const ww = 330, wh = ww * wsa.height / wsa.width;
+  const lw = 170, lh = lw * logo.height / logo.width;
+  const base = 70 + wh;
+  let y = base + 100;                       // سطر العنوان
+  if (to) y += 78;
+  const topEnd = y;
+  const footH = (from ? 100 : 40) + lh + 70; // الاسم + شعار الستين + الهامش السفلي
+  const maxW = W - 220, MINH = 980, MAXH = 1800, pad = 90;
+
+  // الخط: نبدأ كبير ونصغّر فقط إذا طالت الرسالة جداً
+  let size = 46, lines, lh2;
+  for (; size >= 26; size -= 2) {
+    m.font = `300 ${size}px Bahij`; lh2 = size * 1.85; lines = wrap(m, text, maxW);
+    if (topEnd + pad + lines.length * lh2 + pad + footH <= MAXH) break;
+  }
+  const block = lines.length * lh2;
+  const H = Math.round(Math.min(MAXH, Math.max(MINH, topEnd + pad + block + pad + footH)));
+
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d");
-  x.drawImage(bg, 0, 0, W, H);
+  // الخلفية: تغطية كاملة بدون تشويه
+  const k = Math.max(W / bg.width, H / bg.height), bw = bg.width * k, bh = bg.height * k;
+  x.drawImage(bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
   x.direction = "rtl"; x.textBaseline = "alphabetic";
 
-  // شعار الجهة في الأعلى ثم شعار الستين تحته
-  const ww = 330, wh = ww * wsa.height / wsa.width;
   x.globalAlpha = .95; x.drawImage(wsa, (W - ww) / 2, 70, ww, wh); x.globalAlpha = 1;
-  const base = 70 + wh;
-  // شعار الستين في أسفل البطاقة (الفوتر)
-  const lw = 170, lh = lw * logo.height / logo.width;
   x.drawImage(logo, (W - lw) / 2, H - 70 - lh, lw, lh);
 
   x.textAlign = "center"; x.fillStyle = PINK; x.font = "800 58px Bahij";
   x.fillText(title, W / 2, base + 100);
+  if (to) { x.fillStyle = "#fff"; x.font = "600 42px Bahij"; x.fillText("إلى معلمتي الغالية: " + to, W / 2, base + 178); }
 
-  let y = base + 100;
-  if (to) { x.fillStyle = "#fff"; x.font = "600 42px Bahij"; y += 78; x.fillText("إلى معلمتي الغالية: " + to, W / 2, y); }
-
-  // الجسم: نصغّر الخط حتى يتسع
-  const top = y + 70, bottom = H - 70 - lh - 190, maxW = W - 220;
-  let size = 46, lines, lh2;
-  for (; size >= 26; size -= 2) {
-    x.font = `300 ${size}px Bahij`; lh2 = size * 1.85; lines = wrap(x, text, maxW);
-    if (lines.length * lh2 <= bottom - top) break;
-  }
-  x.fillStyle = "#fff"; x.textAlign = "center"; x.font = `300 ${size}px Bahij`;
-  const block = lines.length * lh2, startY = top + Math.max(0, (bottom - top - block) / 2) + size;
+  // الجسم: يتوسط المساحة بين الرأس والتذييل
+  const top = topEnd + pad, bottom = H - footH - pad;
+  x.fillStyle = "#fff"; x.font = `300 ${size}px Bahij`;
+  const startY = top + Math.max(0, (bottom - top - block) / 2) + size;
   lines.forEach((l, i) => x.fillText(l, W / 2, startY + i * lh2));
 
-  if (from) { x.fillStyle = PINK; x.font = "600 40px Bahij"; x.fillText(from, W / 2, H - 70 - lh - 60); }
+  if (from) { x.fillStyle = PINK; x.font = "600 40px Bahij"; x.fillText(from, W / 2, H - 70 - lh - 50); }
   return c;
 }
 
