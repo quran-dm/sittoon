@@ -149,9 +149,13 @@ a.card:hover{transform:translateY(-4px)}
 #wall .gal figure{color:var(--navy)}
 
 .lab{display:grid;gap:6px;font-weight:600}
-.fam{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
-.fam input{font:inherit;font-weight:400;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(50,51,102,.2);min-width:0}
-@media(max-width:560px){.fam{grid-template-columns:1fr}}
+.fam{border:1.5px solid rgba(50,51,102,.15);border-radius:16px;padding:12px 14px;margin-bottom:12px;background:rgba(241,242,242,.5)}
+.fam-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:15px}
+.fam-x{font:inherit;font-size:14px;font-weight:600;background:none;border:0;color:#a63a2f;cursor:pointer;padding:2px 6px}
+.fam-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fam-g label{display:block;font-size:14px;font-weight:600;line-height:1.6}
+.fam-g input{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(50,51,102,.2);min-width:0;background:#fff}
+@media(max-width:560px){.fam-g{grid-template-columns:1fr}}
 .impact{margin-top:22px;max-width:62ch;opacity:.85}
 .thanks{max-width:560px;margin:auto;text-align:center;display:grid;gap:14px;justify-items:center}
 .cardprev{width:min(100%,380px);border-radius:16px;box-shadow:var(--shadow)}
@@ -185,5 +189,9 @@ body.locked .nav{display:none}
   .quick{justify-content:center;margin-top:16px}
   .quick a{font-size:14px;padding:6px 13px}
 }
-@media(max-width:700px){.top .nav{display:none}.quick{display:grid;grid-template-columns:1fr 1fr;width:100%}.quick a{text-align:center}}
+@media(max-width:700px){.quick{display:grid;grid-template-columns:1fr 1fr;width:100%}.quick a{text-align:center}}
 .brand{flex-shrink:0}.top{flex-wrap:wrap;row-gap:6px}
+
+/* الهيدر: القائمة العلوية تختفي في الشاشات الصغيرة والمتوسطة، والاختصارات في الواجهة تعوّضها */
+.top .nav{flex:1;min-width:0;justify-content:flex-end}
+@media(max-width:900px){.top .nav{display:none}.top{justify-content:center}}
