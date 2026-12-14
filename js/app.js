@@ -37,6 +37,7 @@ function hero() {
       <h1>نفخر بستين عاماً<br>من النور</h1>
       <div class="live-box" id="liveBox"></div>
       <nav class="quick" aria-label="اختصارات"><a href="#/live">البث والمسابقة</a><a href="#/forum">الملتقى</a><a href="#/initiatives">المبادرات</a><a href="#/archive">ضفاف الستين</a></nav>
+      <a class="guide" href="assets/sittoon-guide.pdf" target="_blank" rel="noopener">📄 تصفّحي الدليل الإرشادي</a>
     </div>
     <img class="logo" src="assets/img/logo60-white.png" alt="شعار ستون عاماً من النور">
   </div>
