@@ -26,17 +26,21 @@ async function make({ title, to, text, from }) {
   x.drawImage(bg, 0, 0, W, H);
   x.direction = "rtl"; x.textBaseline = "alphabetic";
 
-  const lw = 150, lh = lw * logo.height / logo.width;
-  x.drawImage(logo, (W - lw) / 2, 90, lw, lh);
+  // شعار الجهة في الأعلى ثم شعار الستين تحته
+  const ww = 330, wh = ww * wsa.height / wsa.width;
+  x.globalAlpha = .95; x.drawImage(wsa, (W - ww) / 2, 70, ww, wh); x.globalAlpha = 1;
+  const lw = 150, lh = lw * logo.height / logo.width, ly = 70 + wh + 50;
+  x.drawImage(logo, (W - lw) / 2, ly, lw, lh);
+  const base = ly + lh;
 
   x.textAlign = "center"; x.fillStyle = PINK; x.font = "800 58px Bahij";
-  x.fillText(title, W / 2, 90 + lh + 100);
+  x.fillText(title, W / 2, base + 100);
 
-  let y = 90 + lh + 100;
+  let y = base + 100;
   if (to) { x.fillStyle = "#fff"; x.font = "600 42px Bahij"; y += 78; x.fillText("إلى معلمتي الغالية: " + to, W / 2, y); }
 
   // الجسم: نصغّر الخط حتى يتسع
-  const top = y + 70, bottom = H - 330, maxW = W - 220;
+  const top = y + 70, bottom = H - 230, maxW = W - 220;
   let size = 46, lines, lh2;
   for (; size >= 26; size -= 2) {
     x.font = `300 ${size}px Bahij`; lh2 = size * 1.85; lines = wrap(x, text, maxW);
@@ -46,10 +50,7 @@ async function make({ title, to, text, from }) {
   const block = lines.length * lh2, startY = top + Math.max(0, (bottom - top - block) / 2) + size;
   lines.forEach((l, i) => x.fillText(l, W / 2, startY + i * lh2));
 
-  if (from) { x.fillStyle = PINK; x.font = "600 40px Bahij"; x.fillText("— " + from, W / 2, H - 255); }
-
-  const ww = 330, wh = ww * wsa.height / wsa.width;
-  x.globalAlpha = .9; x.drawImage(wsa, (W - ww) / 2, H - 80 - wh, ww, wh); x.globalAlpha = 1;
+  if (from) { x.fillStyle = PINK; x.font = "600 40px Bahij"; x.fillText(from, W / 2, H - 120); }
   return c;
 }
 
