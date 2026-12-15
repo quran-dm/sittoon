@@ -213,7 +213,7 @@ function initAfter(id) {
   // مشاركات معتمدة للنشر
   if (x.kind === "form") DB.approved(id).then(list => {
     if (!list.length) return;
-    $("#wall").innerHTML = `<h3 class="sub">من مشاركاتكم</h3><div class="gal">${list.map(s => `<figure>${s.image ? `<div class="ph"><img class="ok" src="${s.image}" alt=""></div>` : ""}<figcaption><b>${esc(s.name || "")}</b>${s.text ? `<br>${esc(s.text)}` : ""}</figcaption></figure>`).join("")}</div>`;
+    $("#wall").innerHTML = `<h3 class="sub">من مشاركاتكم</h3><div class="gal">${list.map(s => `<figure>${s.image ? `<div class="ph"><img class="ok" src="${s.image}" alt=""></div>` : ""}<figcaption><b>${esc(s.name || "")}</b>${s.to ? `<br><span class="to">إلى: ${esc(s.to)}</span>` : ""}${s.text ? `<br>${esc(s.text)}` : ""}</figcaption></figure>`).join("")}</div>`;
   }).catch(() => {});
   if (x.kind !== "form") return;
   const f = $("#f"), imgs = {}; let fams = 0;
