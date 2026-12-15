@@ -207,3 +207,5 @@ body.locked .nav{display:none}
 .gal .ph span{position:absolute;inset:0;display:grid;place-items:center}
 .gal .ph img{display:block;width:100%;height:auto;object-fit:contain}
 .pics{margin-top:8px}
+
+.gal figcaption .to{font-weight:600;color:#54507f}
