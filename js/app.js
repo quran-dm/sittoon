@@ -4,6 +4,16 @@ const C = window.CONFIG, { esc, AR } = window.U;
 const $ = (s, r = document) => r.querySelector(s);
 const view = $("#view");
 const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3400); };
+// أنماط اختصارات الأقسام تُحقن من هنا، فتظهر بشكلها الصحيح حتى لو كان ملف التنسيق عند الاستضافة قديماً
+(() => {
+  const s = document.createElement("style");
+  s.textContent = `.quick{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.quick a{display:inline-block;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.55);color:#fff;font-size:15px;font-weight:600;background:rgba(255,255,255,.08);text-decoration:none}
+.quick a:hover{background:rgba(255,255,255,.22)}
+@media(max-width:760px){.quick{justify-content:center;margin-top:16px}.quick a{font-size:14px;padding:6px 13px}}
+@media(max-width:700px){.quick{display:grid;grid-template-columns:1fr 1fr;width:100%}.quick a{text-align:center}}`;
+  document.head.appendChild(s);
+})();
 const SECTIONS = ["live", "forum", "initiatives", "honor", "archive"];
 let S = null; // الحالة المحمّلة
 
@@ -36,7 +46,10 @@ function hero() {
       <span class="rule"></span>
       <h1>نفخر بستين عاماً<br>من النور</h1>
       <div class="live-box" id="liveBox"></div>
-      <nav class="quick" aria-label="اختصارات"><a href="#/live">البث والمسابقة</a><a href="#/forum">الملتقى</a><a href="#/initiatives">المبادرات</a><a href="#/archive">ضفاف الستين</a></nav>
+      <nav class="quick" aria-label="اختصارات"><a href="#/live">البث والمسابقة</a>
+        <a href="#/forum">الملتقى</a>
+        <a href="#/initiatives">المبادرات</a>
+        <a href="#/archive">ضفاف الستين</a></nav>
       <a class="guide" href="assets/sittoon-guide.pdf" target="_blank" rel="noopener">📄 تصفّحي الدليل الإرشادي</a>
     </div>
     <img class="logo" src="assets/img/logo60-white.png" alt="شعار ستون عاماً من النور">
