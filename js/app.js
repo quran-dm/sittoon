@@ -4,7 +4,7 @@ const C = window.CONFIG, { esc, AR } = window.U;
 const $ = (s, r = document) => r.querySelector(s);
 const view = $("#view");
 const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3400); };
-const SECTIONS = ["live", "forum", "initiatives", "archive"];
+const SECTIONS = ["live", "forum", "initiatives", "honor", "archive"];
 let S = null; // الحالة المحمّلة
 
 /* ---------- أدوات العرض ---------- */
@@ -100,21 +100,25 @@ function initSection() {
 </section>`;
 }
 
-function archiveSection() {
+function honorSection() {
   const cats = [...new Set(S.honor.map(h => h.kind).filter(Boolean))];
+  return `
+<section class="wrap" id="honor" style="padding-top:56px">
+  <h2 class="sec-title">سجل التكريم</h2>
+  <p class="lead">أرشيف بصري لحفلات التكريم وتخريج الحافظات في بدايات الجمعية ويومنا الحاضر.</p>
+  ${S.honor.length ? `
+  ${cats.length > 1 ? `<div class="filters" id="cats"><button class="on" data-c="">الكل</button>${cats.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
+  <div class="gal" id="honorList"></div>` : `<div class="empty">سيُنشر سجل التكريم هنا قريباً.</div>`}
+</section>`;
+}
+function archiveSection() {
   return `
 <section class="band" id="archive"><div class="wrap">
   <h2 class="sec-title">على ضفاف الستين</h2>
   <p class="lead">سلسلة منشورات ترسم لنا مسيرة امتدت ستين عاماً، وتوثّق الخطوات الأولى وجمالها.</p>
   <div class="gal">
-    ${S.gallery.map(g => `<figure><div class="ph">${(g.mediaId || g.url) ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div><figcaption>${esc(g.title)}</figcaption></figure>`).join("")}
+    ${S.gallery.filter(g => !g.group).map(g => `<figure><div class="ph">${(g.mediaId || g.url) ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div><figcaption>${esc(g.title)}</figcaption></figure>`).join("")}
   </div>
-
-  <h2 class="sec-title" id="honor" style="margin-top:64px">سجل التكريم</h2>
-  <p class="lead">أرشيف بصري لحفلات التكريم وتخريج الحافظات في بدايات الجمعية ويومنا الحاضر.</p>
-  ${S.honor.length ? `
-  ${cats.length > 1 ? `<div class="filters" id="cats"><button class="on" data-c="">الكل</button>${cats.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
-  <div class="gal" id="honorList"></div>` : `<div class="empty dk">سيُنشر سجل التكريم هنا قريباً.</div>`}
 </div></section>`;
 }
 function drawHonor(cat = "") {
@@ -179,7 +183,9 @@ function initPage(id) {
     body = `<div class="card dark" style="max-width:640px"><h3>أرسلي كلمتكم مباشرة</h3><p>البريد: <b dir="ltr">${esc(S.settings.email)}</b></p>
       <div class="row"><a class="btn sky" href="mailto:${esc(S.settings.email)}?subject=${encodeURIComponent("لرفاق الدرب كلمة - ستون عاماً من النور")}">إرسال بريد</a></div></div>`;
   } else {
-    body = `<div class="card dark" style="max-width:640px"><h3>تابعونا</h3><p>${esc(S.settings.socialNote || "")}</p>
+    const pics = S.gallery.filter(g => g.group === id);
+    body = (pics.length ? `<div class="gal pics">${pics.map(g => `<figure><div class="ph">${(g.mediaId || g.url) ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div><figcaption>${g.title ? `<b>${esc(g.title)}</b>` : ""}${g.text ? `<br>${esc(g.text)}` : ""}</figcaption></figure>`).join("")}</div>` : `<div class="empty">ستُضاف الصور قريباً.</div>`)
+      + `<div style="height:28px"></div><div class="card dark" style="max-width:640px"><h3>تابعونا</h3><p>${esc(S.settings.socialNote || "")}</p>
       <div class="row">${link(S.settings.telegramUrl, "قناة تيليجرام", "btn sky")}</div></div>`;
   }
   return `<div class="wrap fade"><a class="crumb" href="#/initiatives">→ المبادرات</a>
@@ -190,6 +196,7 @@ function initPage(id) {
 
 function initAfter(id) {
   const x = C.INITIATIVES.find(i => i.id === id); if (!x) return;
+  if (x.kind === "follow") lazyMedia(view);
   // مشاركات معتمدة للنشر
   if (x.kind === "form") DB.approved(id).then(list => {
     if (!list.length) return;
@@ -282,7 +289,7 @@ async function route() {
     view.innerHTML = initPage(parts[1]); initAfter(parts[1]); scrollTo(0, 0); return;
   }
   if (!rendered) {
-    view.innerHTML = hero() + liveSection() + forumSection() + initSection() + archiveSection();
+    view.innerHTML = hero() + liveSection() + forumSection() + initSection() + honorSection() + archiveSection();
     rendered = true; drawHonor(); lazyMedia(view);
     const cats = $("#cats"); if (cats) cats.onclick = e => { const c = e.target.dataset.c; if (c === undefined) return; [...cats.children].forEach(b => b.classList.toggle("on", b === e.target)); drawHonor(c); };
     tickLive(); clearInterval(timer); timer = setInterval(tickLive, 1000);

@@ -4,7 +4,7 @@ const C = window.CONFIG, { esc, AR } = window.U;
 const $ = (s, r = document) => r.querySelector(s);
 const app = $("#app");
 const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3200); };
-const TABS = [["live", "البث والمسابقة"], ["forum", "الملتقى"], ["subs", "المبادرات"], ["gallery", "ضفاف الستين"], ["honor", "سجل التكريم"], ["settings", "الإعدادات"]];
+const TABS = [["live", "البث والمسابقة"], ["forum", "الملتقى"], ["subs", "المبادرات"], ["gallery", "ضفاف الستين"], ["honor", "سجل التكريم"], ["firstloc", "أولى المواقع"], ["waqf", "قصة وقف"], ["settings", "الإعدادات"]];
 let tab = "live";
 
 /* ---------- الدخول ---------- */
@@ -53,7 +53,7 @@ async function siteState() {
 }
 async function render() {
   const b = $("#body"); b.innerHTML = `<div class="empty">…</div>`;
-  try { await ({ live, forum, subs, gallery, honor, settings }[tab])(b); }
+  try { await ({ live, forum, subs, gallery, honor, firstloc, waqf, settings }[tab])(b); }
   catch (e) { b.innerHTML = `<div class="empty">تعذّر تحميل البيانات: ${esc(e.message)}</div>`; }
 }
 
@@ -114,14 +114,21 @@ async function subs(b) {
   b.innerHTML = `<div class="panel"><div class="fg"><label>المبادرة<select id="sel">${FORMS.map(f => `<option value="${f.id}" ${f.id === curInit ? "selected" : ""}>${esc(f.title)} (${AR(cnt(f.id))})</option>`).join("")}</select></label></div>
     <div class="bar">${btn("تصدير CSV (للتقرير)", "ghost")}<span class="cnt">«اعتماد للنشر» يعرض المشاركة في صفحة المبادرة بالموقع.</span></div></div><div id="list"></div>`;
   const x = () => C.INITIATIVES.find(i => i.id === curInit);
+  const editing = new Set();
+  const editor = (s, def) => `<div class="edit">${def.fields.filter(f => f.type !== "image").map(f => f.type === "families"
+    ? `<label class="kv"><b>${f.label} (كل عائلة في سطر، افصلي بين الجدة والأم والحفيدة بـ ←)</b><textarea data-f="families" rows="4">${esc((s.families || []).map(r => r.join(" ← ")).join("\n"))}</textarea></label>`
+    : f.type === "area" ? `<label class="kv"><b>${f.label}</b><textarea data-f="${f.k}" rows="6">${esc(s[f.k] || "")}</textarea></label>`
+    : `<label class="kv"><b>${f.label}</b><input data-f="${f.k}" type="text" value="${esc(s[f.k] || "")}"></label>`).join("")}</div>`;
   const draw = () => {
     const mine = all.filter(s => s.initiative === curInit), def = x();
     $("#list").innerHTML = mine.length ? mine.map(s => `<div class="panel sub-card" data-id="${s.id}">
       <div class="row"><span class="badge ${s.approved ? "ok" : ""}">${s.approved ? "معتمدة للنشر" : "غير معتمدة"}</span><span class="badge ${s.consent ? "ok" : ""}" style="${s.consent ? "" : "background:#fbe3df;color:#a63a2f"}">${s.consent ? "وافقت على النشر" : "لم توافق على النشر"}</span><span class="cnt">${new Date(s.createdAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })}</span></div>
-      ${def.fields.map(f => f.type === "image" ? (s[f.k] ? `<img class="big" src="${s[f.k]}" alt="">` : "")
+      ${editing.has(s.id) ? def.fields.filter(f => f.type === "image").map(f => s[f.k] ? `<img class="big" src="${s[f.k]}" alt="">` : "").join("") + editor(s, def) : def.fields.map(f => f.type === "image" ? (s[f.k] ? `<img class="big" src="${s[f.k]}" alt="">` : "")
         : f.type === "families" ? `<div class="kv"><b>${f.label}:</b><br>${(s.families || []).map(r => esc(r.filter(Boolean).join(" ← "))).join("<br>")}</div>`
         : s[f.k] ? `<div class="kv"><b>${f.label}:</b> ${esc(s[f.k]).replace(/\n/g, "<br>")}</div>` : "").join("")}
-      <div class="row">${btn(s.approved ? "إلغاء الاعتماد" : "اعتماد للنشر", s.approved ? "ghost" : "")}${def.card ? btn("تحميل البطاقة", "ghost") : ""}${btn("حذف", "ghost danger")}</div></div>`).join("")
+      <div class="row">${editing.has(s.id)
+        ? `<button class="btn sm" type="button" data-a="save">حفظ التعديل</button><button class="btn sm ghost" type="button" data-a="cancel">إلغاء</button>`
+        : `<button class="btn sm ghost" type="button" data-a="edit">تعديل</button>` + btn(s.approved ? "إلغاء الاعتماد" : "اعتماد للنشر", s.approved ? "ghost" : "") + (def.card ? btn("تحميل البطاقة", "ghost") : "") + btn("حذف", "ghost danger")}</div></div>`).join("")
       : `<div class="empty">لا توجد مشاركات بعد.</div>`;
   };
   draw();
@@ -129,6 +136,18 @@ async function subs(b) {
   $("#list").onclick = guard(async e => {
     const bt = e.target.closest(".btn"); if (!bt) return;
     const p = bt.closest("[data-id]"), s = all.find(i => i.id === p.dataset.id), def = x();
+    const act = bt.dataset.a;
+    if (act === "edit") { editing.add(s.id); return draw(); }
+    if (act === "cancel") { editing.delete(s.id); return draw(); }
+    if (act === "save") {
+      if (!DB.updateSub) return alert("ميزة حفظ التعديل غير مفعّلة بعد في قاعدة البيانات (updateSub).");
+      const patch = {};
+      p.querySelectorAll("[data-f]").forEach(el => {
+        const k = el.dataset.f, v = el.value.trim();
+        patch[k] = k === "families" ? v.split("\n").map(l => l.split(/←|,|،/).map(t => t.trim())).filter(r => r.some(Boolean)) : v;
+      });
+      await DB.updateSub(s.id, patch); Object.assign(s, patch); editing.delete(s.id); return draw();
+    }
     if (bt.textContent.includes("اعتماد")) { if (!s.approved && !s.consent && !confirm("صاحبة المشاركة لم توافق على النشر. هل تريدين اعتمادها للنشر؟")) return; s.approved = !s.approved; await DB.setApproved(s.id, s.approved); draw(); }
     else if (bt.textContent.includes("البطاقة")) Card.download(await Card.make({ title: def.cardTitle, to: s.to, text: s.text, from: s.name }), `${def.cardTitle} - ${s.name || ""}`);
     else if (bt.textContent.includes("حذف") && confirm("حذف هذه المشاركة نهائياً؟")) { await DB.delSub(s.id); all.splice(all.indexOf(s), 1); draw(); }
@@ -144,7 +163,7 @@ async function subs(b) {
 }
 
 /* ---------- المعرض والأرشيف (عناصر بصور/GIF) ---------- */
-function mediaPanels(coll, items, extra, defaultIds, add) {
+function mediaPanels(coll, items, extra, defaultIds, add, group) {
   return async b => {
     const render1 = (it, i) => `<div class="panel" data-id="${it.id || ""}" data-media="${it.mediaId || ""}"><h3>${esc(it.title || "عنصر جديد")}</h3><div class="fg">
       ${inp("title", "العنوان", it.title)}${extra.map(([k, l, ta]) => ta ? `<label class="wide">${l}<textarea name="${k}">${esc(it[k] || "")}</textarea></label>` : inp(k, l, it[k])).join("")}
@@ -163,6 +182,7 @@ function mediaPanels(coll, items, extra, defaultIds, add) {
         let mediaId = p.dataset.media;
         if (p._pending) { const old = mediaId; mediaId = await DB.saveMedia(p._pending); if (old) DB.raw.del("media", old).catch(() => {}); data.url = ""; $("[name=url]", p).value = ""; }
         data.mediaId = mediaId; p.dataset.media = mediaId; p._pending = null;
+        if (group) data.group = group;
         if (!p.dataset.id) data.order = (items.length + 1) * 10;
         const id = await DB.saveItem(coll, p.dataset.id || null, data);
         if (!p.dataset.id) { p.dataset.id = id; items.push({ id, ...data }); }
@@ -182,7 +202,11 @@ function mediaPanels(coll, items, extra, defaultIds, add) {
     };
   };
 }
-async function gallery(b) { await mediaPanels("gallery", await DB.gallery(), [], C.GALLERY.map(g => g.id), true)(b); }
+async function gallery(b) { await mediaPanels("gallery", (await DB.gallery()).filter(g => !g.group), [], C.GALLERY.map(g => g.id), true)(b); }
+const pics = g => async b => {
+  await mediaPanels("gallery", (await DB.gallery()).filter(x => x.group === g), [["text", "العبارة تحت الصورة", 1]], [], true, g)(b);
+};
+const firstloc = pics("firstloc"), waqf = pics("waqf");
 async function honor(b) { await mediaPanels("honor", await DB.honor(), [["kind", "الفئة / الحفل (مثل: حفل تخريج)"], ["year", "السنة"], ["text", "وصف قصير", 1]], [], true)(b); }
 
 /* ---------- الإعدادات ---------- */
