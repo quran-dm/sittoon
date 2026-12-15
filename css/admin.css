@@ -21,3 +21,6 @@
 .kv{font-size:15px}.kv b{color:var(--purple)}
 .cnt{font-size:13px;opacity:.7}
 .danger{color:#b3261e;border-color:#b3261e}
+
+.edit .kv{display:block;margin:10px 0}.edit .kv b{display:block;margin-bottom:4px}
+.edit input,.edit textarea{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(50,51,102,.25);background:#fff}
