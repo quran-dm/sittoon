@@ -51,6 +51,7 @@ function hero() {
         <a href="#/initiatives">المبادرات</a>
         <a href="#/archive">ضفاف الستين</a></nav>
       <a class="guide" href="assets/sittoon-guide.pdf" target="_blank" rel="noopener">📄 تصفّحي الدليل الإرشادي</a>
+      <a class="guide" href="assets/sittoon-sponsorship.pdf" target="_blank" rel="noopener">🤝 ملف رعاية الستين</a>
     </div>
     <img class="logo" src="assets/img/logo60-white.png" alt="شعار ستون عاماً من النور">
   </div>
