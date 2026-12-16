@@ -2,6 +2,10 @@
 "use strict";
 const C = window.CONFIG, { esc, AR } = window.U;
 const $ = (s, r = document) => r.querySelector(s);
+const famHtml = fs => {
+  const rows = (Array.isArray(fs) ? fs : fs ? String(fs).split("\n") : []).map(r => (Array.isArray(r) ? r : String(r).split(/←|<-|،/)).map(x => String(x).trim()).filter(Boolean)).filter(r => r.length);
+  return rows.length ? `<div class="fams">${rows.map(r => `<div>${r.map(esc).join(" ← ")}</div>`).join("")}</div>` : "";
+};
 const view = $("#view");
 const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3400); };
 // أنماط اختصارات الأقسام تُحقن من هنا، فتظهر بشكلها الصحيح حتى لو كان ملف التنسيق عند الاستضافة قديماً
@@ -216,7 +220,7 @@ function initAfter(id) {
   // مشاركات معتمدة للنشر
   if (x.kind === "form") DB.approved(id).then(list => {
     if (!list.length) return;
-    $("#wall").innerHTML = `<h3 class="sub">من مشاركاتكم</h3><div class="gal">${list.map(s => `<figure>${s.image ? `<div class="ph"><img class="ok" src="${s.image}" alt=""></div>` : ""}<figcaption><b>${esc(s.name || "")}</b>${s.to ? `<br><span class="to">إلى: ${esc(s.to)}</span>` : ""}${s.text ? `<br>${esc(s.text)}` : ""}</figcaption></figure>`).join("")}</div>`;
+    $("#wall").innerHTML = `<h3 class="sub">من مشاركاتكم</h3><div class="gal">${list.map(s => `<figure>${s.image ? `<div class="ph"><img class="ok" src="${s.image}" alt=""></div>` : ""}<figcaption><b>${esc(s.name || "")}</b>${s.to ? `<br><span class="to">إلى: ${esc(s.to)}</span>` : ""}${s.text ? `<br>${esc(s.text)}` : ""}${famHtml(s.families)}</figcaption></figure>`).join("")}</div>`;
   }).catch(() => {});
   if (x.kind !== "form") return;
   const f = $("#f"), imgs = {}; let fams = 0;
