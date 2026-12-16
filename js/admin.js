@@ -163,12 +163,13 @@ async function subs(b) {
 }
 
 /* ---------- المعرض والأرشيف (عناصر بصور/GIF) ---------- */
-function mediaPanels(coll, items, extra, defaultIds, add, group) {
+function mediaPanels(coll, items, extra, defaultIds, add, group, pdf) {
   return async b => {
-    const render1 = (it, i) => `<div class="panel" data-id="${it.id || ""}" data-media="${it.mediaId || ""}"><h3>${esc(it.title || "عنصر جديد")}</h3><div class="fg">
+    const render1 = (it, i) => `<div class="panel" data-id="${it.id || ""}" data-media="${it.mediaId || ""}" data-pdf="${it.pdfId || ""}"><h3>${esc(it.title || "عنصر جديد")}</h3><div class="fg">
       ${inp("title", "العنوان", it.title)}${extra.map(([k, l, ta]) => ta ? `<label class="wide">${l}<textarea name="${k}">${esc(it[k] || "")}</textarea></label>` : inp(k, l, it[k])).join("")}
       ${inp("url", "رابط الصورة/GIF (اختياري، مثل assets/gifs/1.gif)", it.url, 'dir="ltr"')}
       <label>رفع صورة أو GIF<input type="file" accept="image/*" data-up></label>
+      ${pdf ? `${inp("pdfUrl", "رابط ملف PDF (اختياري، مثل assets/honor-2026.pdf)", it.pdfUrl, 'dir="ltr"')}<label>رفع ملف PDF (أسماء الخريجات مثلاً — حتى ٧٠٠ ك.ب)<input type="file" accept="application/pdf" data-pdf></label><div class="wide muted pdfnote">${it.pdfId ? "يوجد ملف PDF مرفوع حالياً" : ""}</div>` : ""}
       <div class="wide"><img class="prev" alt="" hidden></div></div>
       <div class="bar">${btn("حفظ")}${btn("حذف", "ghost danger")}</div></div>`;
     b.innerHTML = `<div id="items">${items.map(render1).join("")}</div>${add ? `<div class="bar" id="addBar">${btn("+ إضافة عنصر", "sky")}</div>` : ""}`;
@@ -176,11 +177,20 @@ function mediaPanels(coll, items, extra, defaultIds, add, group) {
       const img = $(".prev", p), file = $("[data-up]", p); p._pending = null;
       const item = items.find(i => i.id === p.dataset.id);
       if (item) DB.mediaSrc(item).then(s => { if (s) { img.src = s; img.hidden = false; } });
+      const pf = $("[data-pdf]", p); p._pdf = null;
+      if (pf) pf.onchange = guard(async () => {
+        const f = pf.files[0]; if (!f) return;
+        if (f.size > 700 * 1024) { pf.value = ""; throw new Error("حجم الـPDF كبير (الحد ٧٠٠ كيلوبايت). ارفعيه على GitHub داخل assets وضعي رابطه في خانة الرابط."); }
+        p._pdf = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+        $(".pdfnote", p).textContent = "جاهز للرفع عند الحفظ: " + f.name;
+      });
       file.onchange = guard(async () => { if (!file.files[0]) return; p._pending = await U.shrink(file.files[0], 1000, .72); img.src = p._pending; img.hidden = false; });
       $(".btn", p).onclick = guard(async () => {
         const v = vals(p), data = { ...v }; delete data[""];
         let mediaId = p.dataset.media;
         if (p._pending) { const old = mediaId; mediaId = await DB.saveMedia(p._pending); if (old) DB.raw.del("media", old).catch(() => {}); data.url = ""; $("[name=url]", p).value = ""; }
+        if (p._pdf) { const oldP = p.dataset.pdf; const pid = await DB.saveMedia(p._pdf); if (oldP) DB.raw.del("media", oldP).catch(() => {}); data.pdfId = pid; p.dataset.pdf = pid; p._pdf = null; $(".pdfnote", p).textContent = "يوجد ملف PDF مرفوع حالياً"; }
+        else if (p.dataset.pdf) data.pdfId = p.dataset.pdf;
         data.mediaId = mediaId; p.dataset.media = mediaId; p._pending = null;
         if (group) data.group = group;
         if (!p.dataset.id) data.order = (items.length + 1) * 10;
@@ -207,7 +217,7 @@ const pics = g => async b => {
   await mediaPanels("gallery", (await DB.gallery()).filter(x => x.group === g), [["text", "العبارة تحت الصورة", 1]], [], true, g)(b);
 };
 const firstloc = pics("firstloc"), waqf = pics("waqf");
-async function honor(b) { await mediaPanels("honor", await DB.honor(), [["kind", "الفئة / الحفل (مثل: حفل تخريج)"], ["year", "السنة"], ["text", "وصف قصير", 1]], [], true)(b); }
+async function honor(b) { await mediaPanels("honor", await DB.honor(), [["kind", "الفئة / الحفل (مثل: حفل تخريج)"], ["year", "السنة"], ["text", "وصف قصير", 1]], [], true, undefined, true)(b); }
 
 /* ---------- الإعدادات ---------- */
 async function settings(b) {

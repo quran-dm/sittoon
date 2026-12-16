@@ -144,8 +144,16 @@ function archiveSection() {
 function drawHonor(cat = "") {
   const box = $("#honorList"); if (!box) return;
   box.innerHTML = S.honor.filter(h => !cat || h.kind === cat).map(h =>
-    `<figure><div class="ph">${(h.mediaId || h.url) ? `<img data-m="h:${h.id}" alt="${esc(h.title)}">` : ""}</div>
-     <figcaption><b>${esc(h.title)}</b>${h.kind || h.year ? `<br><span class="muted">${esc([h.kind, h.year].filter(Boolean).join(" · "))}</span>` : ""}${h.text ? `<br>${esc(h.text)}` : ""}</figcaption></figure>`).join("");
+    `<figure>${(h.mediaId || h.url) ? `<div class="ph"><img data-m="h:${h.id}" alt="${esc(h.title)}"></div>` : ""}
+     <figcaption><b>${esc(h.title)}</b>${h.kind || h.year ? `<br><span class="muted">${esc([h.kind, h.year].filter(Boolean).join(" · "))}</span>` : ""}${h.text ? `<br>${esc(h.text)}` : ""}${(h.pdfId || h.pdfUrl) ? `<br><a class="pdfbtn" href="${h.pdfUrl ? esc(h.pdfUrl) : "#"}" ${h.pdfId && !h.pdfUrl ? `data-pdf="${esc(h.id)}"` : ""} target="_blank" rel="noopener">عرض القائمة (PDF)</a>` : ""}</figcaption></figure>`).join("");
+  box.querySelectorAll("a[data-pdf]").forEach(a => a.onclick = async e => {
+    e.preventDefault(); const w = window.open("", "_blank");
+    try {
+      const h = S.honor.find(x => x.id === a.dataset.pdf), src = await DB.mediaSrc({ mediaId: h.pdfId });
+      const blob = await (await fetch(src)).blob(); const u = URL.createObjectURL(blob);
+      if (w) w.location = u; else location.href = u;
+    } catch (err) { if (w) w.close(); toast("تعذر فتح الملف"); }
+  });
   lazyMedia(box);
 }
 
