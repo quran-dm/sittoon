@@ -50,8 +50,10 @@ function hero() {
         <a href="#/forum">الملتقى</a>
         <a href="#/initiatives">المبادرات</a>
         <a href="#/archive">ضفاف الستين</a></nav>
-      <a class="guide" href="assets/sittoon-guide.pdf" target="_blank" rel="noopener">📄 تصفّحي الدليل الإرشادي</a>
-      <a class="guide" href="assets/sittoon-sponsorship.pdf" target="_blank" rel="noopener">🤝 ملف رعاية الستين</a>
+      <div class="docs">
+        <a class="guide" href="assets/sittoon-guide.pdf" target="_blank" rel="noopener"><b>الدليل الإرشادي</b><small>تفاصيل الفعاليات والجوائز</small></a>
+        <a class="guide" href="assets/sittoon-sponsorship.pdf" target="_blank" rel="noopener"><b>ملف الرعاية</b><small>كوني شريكة في الحكاية</small></a>
+      </div>
     </div>
     <img class="logo" src="assets/img/logo60-white.png" alt="شعار ستون عاماً من النور">
   </div>
