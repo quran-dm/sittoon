@@ -213,3 +213,8 @@ body.locked .nav{display:none}
 .pics{margin-top:8px}
 
 .gal figcaption .to{font-weight:600;color:#54507f}
+
+.gal figcaption .fams{margin-top:8px;display:grid;gap:6px}.gal figcaption .fams div{background:rgba(124,196,224,.18);border-radius:10px;padding:6px 10px;font-size:14px;color:#323366}
+/* شبكة متراصّة بلا فراغات بين البطاقات */
+.gal{display:block;column-width:260px;column-gap:16px}
+.gal figure{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 16px;display:block}
