@@ -6,6 +6,14 @@ const famHtml = fs => {
   const rows = (Array.isArray(fs) ? fs : fs ? String(fs).split("\n") : []).map(r => (Array.isArray(r) ? r : String(r).split(/←|<-|،/)).map(x => String(x).trim()).filter(Boolean)).filter(r => r.length);
   return rows.length ? `<div class="fams">${rows.map(r => `<div>${r.map(esc).join(" ← ")}</div>`).join("")}</div>` : "";
 };
+const videoHtml = g => {
+  if (g.videoUrl) {
+    const m = String(g.videoUrl).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+    return m ? `<div class="vid"><iframe src="https://www.youtube.com/embed/${m[1]}" allowfullscreen loading="lazy" title="${esc(g.title || "فيديو")}"></iframe></div>`
+             : `<div class="vid"><video controls preload="metadata" playsinline src="${esc(g.videoUrl)}"></video></div>`;
+  }
+  return g.videoId ? `<div class="vid"><video controls preload="metadata" playsinline data-v="${esc(g.id)}"></video></div>` : "";
+};
 const view = $("#view");
 const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3400); };
 // أنماط اختصارات الأقسام تُحقن من هنا، فتظهر بشكلها الصحيح حتى لو كان ملف التنسيق عند الاستضافة قديماً
@@ -128,7 +136,7 @@ function honorSection() {
   <p class="lead">أرشيف بصري لحفلات التكريم وتخريج الحافظات في بدايات الجمعية ويومنا الحاضر.</p>
   ${S.honor.length ? `
   ${cats.length > 1 ? `<div class="filters" id="cats"><button class="on" data-c="">الكل</button>${cats.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
-  <div class="gal" id="honorList"></div>` : `<div class="empty">سيُنشر سجل التكريم هنا قريباً.</div>`}
+  <div class="gal" id="honorList"></div>` : `<div class="empty">قريباً</div>`}
 </section>`;
 }
 function archiveSection() {
@@ -212,7 +220,7 @@ function initPage(id) {
       <div class="row"><a class="btn sky" href="mailto:${esc(S.settings.email)}?subject=${encodeURIComponent("لرفاق الدرب كلمة - ستون عاماً من النور")}">إرسال بريد</a></div></div>`;
   } else {
     const pics = S.gallery.filter(g => g.group === id);
-    body = (pics.length ? `<div class="gal pics">${pics.map(g => `<figure><div class="ph">${(g.mediaId || g.url) ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div><figcaption>${g.title ? `<b>${esc(g.title)}</b>` : ""}${g.text ? `<br>${esc(g.text)}` : ""}</figcaption></figure>`).join("")}</div>` : `<div class="empty">ستُضاف الصور قريباً.</div>`)
+    body = (pics.length ? `<div class="gal pics">${pics.map(g => `<figure>${(g.mediaId || g.url || !(g.videoId || g.videoUrl)) ? `<div class="ph">${(g.mediaId || g.url) ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div>` : ""}${videoHtml(g)}<figcaption>${g.title ? `<b>${esc(g.title)}</b>` : ""}${g.text ? `<br>${esc(g.text)}` : ""}</figcaption></figure>`).join("")}</div>` : `<div class="empty">قريباً</div>`)
       + `<div style="height:28px"></div><div class="card dark" style="max-width:640px"><h3>تابعونا</h3><p>${esc(S.settings.socialNote || "")}</p>
       <div class="row">${link(S.settings.telegramUrl, "قناة تيليجرام", "btn sky")}</div></div>`;
   }
@@ -225,6 +233,7 @@ function initPage(id) {
 function initAfter(id) {
   const x = C.INITIATIVES.find(i => i.id === id); if (!x) return;
   if (x.kind === "follow") lazyMedia(view);
+  if (x.kind === "follow") view.querySelectorAll("video[data-v]").forEach(v => { const g = S.gallery.find(i => i.id === v.dataset.v); if (g) DB.mediaSrc({ mediaId: g.videoId }).then(src => { if (src) v.src = src; }); });
   // مشاركات معتمدة للنشر
   if (x.kind === "form") DB.approved(id).then(list => {
     if (!list.length) return;

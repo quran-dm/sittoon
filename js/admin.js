@@ -163,13 +163,14 @@ async function subs(b) {
 }
 
 /* ---------- المعرض والأرشيف (عناصر بصور/GIF) ---------- */
-function mediaPanels(coll, items, extra, defaultIds, add, group, pdf) {
+function mediaPanels(coll, items, extra, defaultIds, add, group, pdf, video) {
   return async b => {
-    const render1 = (it, i) => `<div class="panel" data-id="${it.id || ""}" data-media="${it.mediaId || ""}" data-pdf="${it.pdfId || ""}"><h3>${esc(it.title || "عنصر جديد")}</h3><div class="fg">
+    const render1 = (it, i) => `<div class="panel" data-id="${it.id || ""}" data-media="${it.mediaId || ""}" data-pdf="${it.pdfId || ""}" data-video="${it.videoId || ""}"><h3>${esc(it.title || "عنصر جديد")}</h3><div class="fg">
       ${inp("title", "العنوان", it.title)}${extra.map(([k, l, ta]) => ta ? `<label class="wide">${l}<textarea name="${k}">${esc(it[k] || "")}</textarea></label>` : inp(k, l, it[k])).join("")}
       ${inp("url", "رابط الصورة/GIF (اختياري، مثل assets/gifs/1.gif)", it.url, 'dir="ltr"')}
       <label>رفع صورة أو GIF<input type="file" accept="image/*" data-up></label>
       ${pdf ? `${inp("pdfUrl", "رابط ملف PDF (اختياري، مثل assets/honor-2026.pdf)", it.pdfUrl, 'dir="ltr"')}<label>رفع ملف PDF (أسماء الخريجات مثلاً — حتى ٧٠٠ ك.ب)<input type="file" accept="application/pdf" data-pdf></label><div class="wide muted pdfnote">${it.pdfId ? "يوجد ملف PDF مرفوع حالياً" : ""}</div>` : ""}
+      ${video ? `${inp("videoUrl", "رابط فيديو (يوتيوب أو ملف mp4)", it.videoUrl, 'dir="ltr"')}<label>رفع فيديو قصير (حتى ٧٠٠ ك.ب)<input type="file" accept="video/*" data-video></label><div class="wide muted vidnote">${it.videoId ? "يوجد فيديو مرفوع حالياً" : ""}</div>` : ""}
       <div class="wide"><img class="prev" alt="" hidden></div></div>
       <div class="bar">${btn("حفظ")}${btn("حذف", "ghost danger")}</div></div>`;
     b.innerHTML = `<div id="items">${items.map(render1).join("")}</div>${add ? `<div class="bar" id="addBar">${btn("+ إضافة عنصر", "sky")}</div>` : ""}`;
@@ -177,6 +178,13 @@ function mediaPanels(coll, items, extra, defaultIds, add, group, pdf) {
       const img = $(".prev", p), file = $("[data-up]", p); p._pending = null;
       const item = items.find(i => i.id === p.dataset.id);
       if (item) DB.mediaSrc(item).then(s => { if (s) { img.src = s; img.hidden = false; } });
+      const vf = $("[data-video]", p); p._video = null;
+      if (vf) vf.onchange = guard(async () => {
+        const f = vf.files[0]; if (!f) return;
+        if (f.size > 700 * 1024) { vf.value = ""; throw new Error("حجم الفيديو كبير (الحد ٧٠٠ كيلوبايت). استخدمي رابط يوتيوب أو ملف mp4 مرفوع على GitHub في خانة الرابط."); }
+        p._video = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+        $(".vidnote", p).textContent = "جاهز للرفع عند الحفظ: " + f.name;
+      });
       const pf = $("[data-pdf]", p); p._pdf = null;
       if (pf) pf.onchange = guard(async () => {
         const f = pf.files[0]; if (!f) return;
@@ -189,6 +197,8 @@ function mediaPanels(coll, items, extra, defaultIds, add, group, pdf) {
         const v = vals(p), data = { ...v }; delete data[""];
         let mediaId = p.dataset.media;
         if (p._pending) { const old = mediaId; mediaId = await DB.saveMedia(p._pending); if (old) DB.raw.del("media", old).catch(() => {}); data.url = ""; $("[name=url]", p).value = ""; }
+        if (p._video) { const oldV = p.dataset.video; const vid = await DB.saveMedia(p._video); if (oldV) DB.raw.del("media", oldV).catch(() => {}); data.videoId = vid; p.dataset.video = vid; p._video = null; $(".vidnote", p).textContent = "يوجد فيديو مرفوع حالياً"; }
+        else if (p.dataset.video) data.videoId = p.dataset.video;
         if (p._pdf) { const oldP = p.dataset.pdf; const pid = await DB.saveMedia(p._pdf); if (oldP) DB.raw.del("media", oldP).catch(() => {}); data.pdfId = pid; p.dataset.pdf = pid; p._pdf = null; $(".pdfnote", p).textContent = "يوجد ملف PDF مرفوع حالياً"; }
         else if (p.dataset.pdf) data.pdfId = p.dataset.pdf;
         data.mediaId = mediaId; p.dataset.media = mediaId; p._pending = null;
@@ -214,7 +224,7 @@ function mediaPanels(coll, items, extra, defaultIds, add, group, pdf) {
 }
 async function gallery(b) { await mediaPanels("gallery", (await DB.gallery()).filter(g => !g.group), [], C.GALLERY.map(g => g.id), true)(b); }
 const pics = g => async b => {
-  await mediaPanels("gallery", (await DB.gallery()).filter(x => x.group === g), [["text", "العبارة تحت الصورة", 1]], [], true, g)(b);
+  await mediaPanels("gallery", (await DB.gallery()).filter(x => x.group === g), [["text", "العبارة تحت الصورة", 1]], [], true, g, false, g === "waqf")(b);
 };
 const firstloc = pics("firstloc"), waqf = pics("waqf");
 async function honor(b) { await mediaPanels("honor", await DB.honor(), [["kind", "الفئة / الحفل (مثل: حفل تخريج)"], ["year", "السنة"], ["text", "وصف قصير", 1]], [], true, undefined, true)(b); }
