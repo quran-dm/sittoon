@@ -97,11 +97,11 @@ async function forum(b) {
     ${inp("day", "اليوم", x.day)}${inp("hijri", "التاريخ الهجري (نص)", x.hijri)}
     <label>الموعد<input type="datetime-local" name="at" value="${U.toLocalInput(x.at)}"></label>
     ${inp("minutes", "المدة (دقيقة)", x.minutes, 'type="number" min="10" max="600"')}</div></div>`).join("")}
-  <div class="panel" id="map"><h3>موقع الملتقى</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}</div></div>
+  <div class="panel" id="map"><h3>موقع الملتقى</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}${inp("registerUrl", "رابط نموذج التسجيل (Google Forms)", set.registerUrl, 'dir="ltr"')}</div></div>
   <div class="bar">${btn("حفظ")}</div>`;
   $(".bar .btn", b).onclick = guard(async () => {
     for (const p of b.querySelectorAll(".panel[data-id]")) { const v = vals(p); await DB.saveForum(p.dataset.id, { ...v, at: U.fromLocalInput(v.at), minutes: +v.minutes || 120 }); }
-    await DB.saveSettings({ mapUrl: vals($("#map")).mapUrl }); toast("تم الحفظ");
+    await DB.saveSettings({ mapUrl: vals($("#map")).mapUrl, registerUrl: vals($("#map")).registerUrl }); toast("تم الحفظ");
   });
 }
 

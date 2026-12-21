@@ -23,9 +23,22 @@ const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("
 .quick a{display:inline-block;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.55);color:#fff;font-size:15px;font-weight:600;background:rgba(255,255,255,.08);text-decoration:none}
 .quick a:hover{background:rgba(255,255,255,.22)}
 @media(max-width:760px){.quick{justify-content:center;margin-top:16px}.quick a{font-size:14px;padding:6px 13px}}
-@media(max-width:700px){.quick{display:grid;grid-template-columns:1fr 1fr;width:100%}.quick a{text-align:center}}`;
+@media(max-width:700px){.quick{display:grid;grid-template-columns:1fr 1fr;width:100%}.quick a{text-align:center}}
+.docs{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.guide{display:block;background:#7cc4e0;color:#323366;border-radius:16px;padding:12px 22px;min-width:200px;text-align:center;text-decoration:none;opacity:1;margin:0;box-shadow:0 4px 14px rgba(20,20,60,.2);transition:transform .15s}
+.guide:hover{transform:translateY(-2px)}
+.guide b{display:block;font-size:17px;font-weight:700}
+.guide small{display:block;font-size:13px;color:#323366;opacity:.8;margin-top:2px}
+@media(max-width:760px){.docs{flex-direction:column}}
+.gal{display:block;column-width:260px;column-gap:16px}
+.gal figure{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 16px;display:block}
+.gal figcaption .to{font-weight:600;color:#54507f}
+.gal figcaption .fams{margin-top:8px;display:grid;gap:6px}.gal figcaption .fams div{background:rgba(124,196,224,.18);border-radius:10px;padding:6px 10px;font-size:14px;color:#323366}
+.pdfbtn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:#7cc4e0;color:#323366;font-weight:700;font-size:14px;text-decoration:none}
+.vid{background:#000}.vid iframe,.vid video{display:block;width:100%;aspect-ratio:16/9;border:0}`;
   document.head.appendChild(s);
 })();
+const REGISTER_URL = "https://docs.google.com/forms/d/1m6tB8LfawXRo9GNJ5noD76NrUTCr4x_0ocDOrtR7eCo/viewform"; // يُستبدل بما في لوحة الإدارة إن وُجد
 const SECTIONS = ["live", "forum", "initiatives", "honor", "archive"];
 let S = null; // الحالة المحمّلة
 
@@ -111,6 +124,7 @@ function forumSection() {
     ${S.forum.map(f => `<div class="card dark line"><span class="no">${AR(f.n)}</span><h3>${esc(f.title)}</h3>
       <p>${esc(when(f))} · ${range(f)}</p>${f.note ? `<span class="pill">${esc(f.note)}</span>` : ""}</div>`).join("")}
   </div>
+  ${(S.settings.registerUrl || REGISTER_URL) ? `<div class="row" style="margin:18px 0">${link(S.settings.registerUrl || REGISTER_URL, "سجّلي حضورك في الملتقى", "btn sky")}</div>` : ""}
   <p class="place">📍 ${esc(C.FORUM_PLACE)} ${link(S.settings.mapUrl, "الموقع على الخريطة", "inl")}</p>
   <ul class="bul">${C.FORUM_BULLETS.map(b => `<li>${esc(b)}</li>`).join("")}</ul>
 </div></section>`;
