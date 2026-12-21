@@ -219,4 +219,11 @@ body.locked .nav{display:none}
 .gal{display:block;column-width:260px;column-gap:16px}
 .gal figure{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 16px;display:block}
 .pdfbtn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:#7cc4e0;color:#323366;font-weight:700;font-size:14px;text-decoration:none}
-.vid{background:#000}.vid iframe,.vid video{display:block;width:100%;aspect-ratio:16/9;border:0}
+.vid{background:#000}.vid iframe,.vid video{display:block;width:100%;border:0}
+.vid video{max-height:75vh;object-fit:contain}.vid iframe{aspect-ratio:16/9}
+.gal.wide{column-width:420px}
+.gal figure.duo .pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#0d0e2a}
+.gal figure.duo .pair .ph{aspect-ratio:9/16;min-height:0;background:#e9eef4}
+.gal figure.duo .pair .ph img{width:100%;height:100%;object-fit:contain}
+.gal figure.duo .pair .vid{aspect-ratio:9/16}
+.gal figure.duo .pair .vid video,.gal figure.duo .pair .vid iframe{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}
