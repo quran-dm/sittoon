@@ -97,12 +97,20 @@ async function forum(b) {
     ${inp("day", "اليوم", x.day)}${inp("hijri", "التاريخ الهجري (نص)", x.hijri)}
     <label>الموعد<input type="datetime-local" name="at" value="${U.toLocalInput(x.at)}"></label>
     ${inp("minutes", "المدة (دقيقة)", x.minutes, 'type="number" min="10" max="600"')}</div></div>`).join("")}
-  <div class="panel" id="map"><h3>موقع الملتقى</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}${inp("registerUrl", "رابط نموذج التسجيل (Google Forms)", set.registerUrl, 'dir="ltr"')}${inp("responsesUrl", "رابط ملف ردود التسجيل (Google Sheets)", set.responsesUrl, 'dir="ltr"')}</div>
-    ${set.responsesUrl ? `<p><a class="btn sky" href="${esc(set.responsesUrl)}" target="_blank" rel="noopener">عرض ردود التسجيل</a></p>` : `<p class="muted">الصقي رابط ملف الردود واحفظي ليظهر زر «عرض ردود التسجيل» هنا.</p>`}</div>
+  <div class="panel" id="map"><h3>موقع الملتقى والتسجيل العام</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}${inp("registerUrl", "رابط نموذج التسجيل العام (يظهر للزوار)", set.registerUrl, 'dir="ltr"')}</div></div>
+  <div class="panel" id="adminLinks"><h3>الفورمات وردودها (للإدارة فقط)</h3><div class="fg">
+    ${inp("responsesUrl", "ردود التسجيل العام (Google Sheets)", set.responsesUrl, 'dir="ltr"')}
+    ${inp("invite1Url", "فورم المدعوات — اليوم الأول", set.invite1Url, 'dir="ltr"')}${inp("invite1ResponsesUrl", "ردود المدعوات — اليوم الأول (Google Sheets)", set.invite1ResponsesUrl, 'dir="ltr"')}
+    ${inp("invite2Url", "فورم المدعوات — اليوم الثاني", set.invite2Url, 'dir="ltr"')}${inp("invite2ResponsesUrl", "ردود المدعوات — اليوم الثاني (Google Sheets)", set.invite2ResponsesUrl, 'dir="ltr"')}</div>
+    <div class="row" style="margin-top:14px">${[
+      [set.registerUrl, "فورم التسجيل العام", "ghost"], [set.responsesUrl, "ردود التسجيل العام", "sky"],
+      [set.invite1Url, "فورم المدعوات — اليوم الأول", "ghost"], [set.invite1ResponsesUrl, "ردود المدعوات — اليوم الأول", "sky"],
+      [set.invite2Url, "فورم المدعوات — اليوم الثاني", "ghost"], [set.invite2ResponsesUrl, "ردود المدعوات — اليوم الثاني", "sky"]
+    ].filter(x => x[0]).map(x => `<a class="btn ${x[2]}" href="${esc(x[0])}" target="_blank" rel="noopener">${x[1]}</a>`).join("") || `<span class="muted">الصقي الروابط واحفظي لتظهر أزرارها هنا.</span>`}</div></div>
   <div class="bar">${btn("حفظ")}</div>`;
   $(".bar .btn", b).onclick = guard(async () => {
     for (const p of b.querySelectorAll(".panel[data-id]")) { const v = vals(p); await DB.saveForum(p.dataset.id, { ...v, at: U.fromLocalInput(v.at), minutes: +v.minutes || 120 }); }
-    await DB.saveSettings({ mapUrl: vals($("#map")).mapUrl, registerUrl: vals($("#map")).registerUrl, responsesUrl: vals($("#map")).responsesUrl }); toast("تم الحفظ");
+    await DB.saveSettings({ ...vals($("#map")), ...vals($("#adminLinks")) }); toast("تم الحفظ");
   });
 }
 
