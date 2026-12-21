@@ -10,7 +10,7 @@ const videoHtml = g => {
   if (g.videoUrl) {
     const m = String(g.videoUrl).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
     return m ? `<div class="vid"><iframe src="https://www.youtube.com/embed/${m[1]}" allowfullscreen loading="lazy" title="${esc(g.title || "فيديو")}"></iframe></div>`
-             : `<div class="vid"><video controls preload="metadata" playsinline src="${esc(g.videoUrl)}"></video></div>`;
+             : `<div class="vid"><video controls preload="metadata" playsinline src="${esc(g.videoUrl)}#t=0.1"></video></div>`;
   }
   return g.videoId ? `<div class="vid"><video controls preload="metadata" playsinline data-v="${esc(g.id)}"></video></div>` : "";
 };
@@ -35,7 +35,14 @@ const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("
 .gal figcaption .to{font-weight:600;color:#54507f}
 .gal figcaption .fams{margin-top:8px;display:grid;gap:6px}.gal figcaption .fams div{background:rgba(124,196,224,.18);border-radius:10px;padding:6px 10px;font-size:14px;color:#323366}
 .pdfbtn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:#7cc4e0;color:#323366;font-weight:700;font-size:14px;text-decoration:none}
-.vid{background:#000}.vid iframe,.vid video{display:block;width:100%;aspect-ratio:16/9;border:0}`;
+.vid{background:#000}.vid iframe,.vid video{display:block;width:100%;border:0}
+.vid video{max-height:75vh;object-fit:contain}.vid iframe{aspect-ratio:16/9}
+.gal.wide{column-width:420px}
+.gal figure.duo .pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#0d0e2a}
+.gal figure.duo .pair .ph{aspect-ratio:9/16;min-height:0;background:#e9eef4}
+.gal figure.duo .pair .ph img{width:100%;height:100%;object-fit:contain}
+.gal figure.duo .pair .vid{aspect-ratio:9/16}
+.gal figure.duo .pair .vid video,.gal figure.duo .pair .vid iframe{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}`;
   document.head.appendChild(s);
 })();
 const REGISTER_URL = "https://docs.google.com/forms/d/1m6tB8LfawXRo9GNJ5noD76NrUTCr4x_0ocDOrtR7eCo/viewform"; // يُستبدل بما في لوحة الإدارة إن وُجد
@@ -234,7 +241,7 @@ function initPage(id) {
       <div class="row"><a class="btn sky" href="mailto:${esc(S.settings.email)}?subject=${encodeURIComponent("لرفاق الدرب كلمة - ستون عاماً من النور")}">إرسال بريد</a></div></div>`;
   } else {
     const pics = S.gallery.filter(g => g.group === id);
-    body = (pics.length ? `<div class="gal pics">${pics.map(g => `<figure>${(g.mediaId || g.url || !(g.videoId || g.videoUrl)) ? `<div class="ph">${(g.mediaId || g.url) ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div>` : ""}${videoHtml(g)}<figcaption>${g.title ? `<b>${esc(g.title)}</b>` : ""}${g.text ? `<br>${esc(g.text)}` : ""}</figcaption></figure>`).join("")}</div>` : `<div class="empty">قريباً</div>`)
+    body = (pics.length ? `<div class="gal pics${pics.some(g => (g.mediaId || g.url) && (g.videoId || g.videoUrl)) ? " wide" : ""}">${pics.map(g => { const im = g.mediaId || g.url, vd = g.videoId || g.videoUrl, ph = `<div class="ph">${im ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div>`; return `<figure${im && vd ? ' class="duo"' : ""}>${im && vd ? `<div class="pair">${ph}${videoHtml(g)}</div>` : (im || !vd ? ph : "") + videoHtml(g)}<figcaption>${g.title ? `<b>${esc(g.title)}</b>` : ""}${g.text ? `<br>${esc(g.text)}` : ""}</figcaption></figure>`; }).join("")}</div>` : `<div class="empty">قريباً</div>`)
       + `<div style="height:28px"></div><div class="card dark" style="max-width:640px"><h3>تابعونا</h3><p>${esc(S.settings.socialNote || "")}</p>
       <div class="row">${link(S.settings.telegramUrl, "قناة تيليجرام", "btn sky")}</div></div>`;
   }
