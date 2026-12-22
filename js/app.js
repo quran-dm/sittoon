@@ -143,8 +143,8 @@ function forumSection() {
     ${S.forum.map(f => `<div class="card dark line"><span class="no">${AR(f.n)}</span><h3>${esc(f.title)}</h3>
       <p>${esc(when(f))} · ${range(f)}</p>${f.note ? `<span class="pill">${esc(f.note)}</span>` : ""}</div>`).join("")}
   </div>
-  <p class="place">📍 ${esc(C.FORUM_PLACE)} ${link(S.settings.mapUrl, "الموقع على الخريطة", "inl")}</p>
-  <ul class="bul">${C.FORUM_BULLETS.map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+  <p class="place">📍 ${esc(S.settings.forumPlace || C.FORUM_PLACE)} ${link(S.settings.mapUrl, "الموقع على الخريطة", "inl")}</p>
+  <ul class="bul">${(S.settings.forumBullets ? String(S.settings.forumBullets).split("\n").map(x => x.trim()).filter(Boolean) : C.FORUM_BULLETS).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
 </div></section>`;
 }
 

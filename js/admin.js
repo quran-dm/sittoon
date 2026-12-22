@@ -98,19 +98,24 @@ async function forum(b) {
     <label>الموعد<input type="datetime-local" name="at" value="${U.toLocalInput(x.at)}"></label>
     ${inp("minutes", "المدة (دقيقة)", x.minutes, 'type="number" min="10" max="600"')}</div></div>`).join("")}
   <div class="panel" id="map"><h3>موقع الملتقى والتسجيل العام</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}${inp("registerUrl", "رابط نموذج التسجيل العام (يظهر للزوار)", set.registerUrl, 'dir="ltr"')}</div></div>
+  <div class="panel" id="content"><h3>نص قسم الملتقى</h3><div class="fg">${inp("forumPlace", "مكان الملتقى", set.forumPlace || C.FORUM_PLACE)}
+    <label class="wide">فقرات الملتقى (كل فقرة في سطر)<textarea name="forumBullets" rows="7">${esc(set.forumBullets || C.FORUM_BULLETS.join("\n"))}</textarea></label></div></div>
   <div class="panel" id="adminLinks"><h3>الفورمات وردودها (للإدارة فقط)</h3><div class="fg">
     ${inp("responsesUrl", "ردود التسجيل العام (Google Sheets)", set.responsesUrl, 'dir="ltr"')}
     ${inp("invite1Url", "فورم المدعوات — اليوم الأول", set.invite1Url, 'dir="ltr"')}${inp("invite1ResponsesUrl", "ردود المدعوات — اليوم الأول (Google Sheets)", set.invite1ResponsesUrl, 'dir="ltr"')}
     ${inp("invite2Url", "فورم المدعوات — اليوم الثاني", set.invite2Url, 'dir="ltr"')}${inp("invite2ResponsesUrl", "ردود المدعوات — اليوم الثاني (Google Sheets)", set.invite2ResponsesUrl, 'dir="ltr"')}</div>
-    <div class="row" style="margin-top:14px">${[
-      [set.registerUrl, "فورم التسجيل العام", "ghost"], [set.responsesUrl, "ردود التسجيل العام", "sky"],
-      [set.invite1Url, "فورم المدعوات — اليوم الأول", "ghost"], [set.invite1ResponsesUrl, "ردود المدعوات — اليوم الأول", "sky"],
-      [set.invite2Url, "فورم المدعوات — اليوم الثاني", "ghost"], [set.invite2ResponsesUrl, "ردود المدعوات — اليوم الثاني", "sky"]
-    ].filter(x => x[0]).map(x => `<a class="btn ${x[2]}" href="${esc(x[0])}" target="_blank" rel="noopener">${x[1]}</a>`).join("") || `<span class="muted">الصقي الروابط واحفظي لتظهر أزرارها هنا.</span>`}</div></div>
+    <div class="row" id="lnkRow" style="margin-top:14px"></div></div>
   <div class="bar">${btn("حفظ")}</div>`;
+  const LNK = [["registerUrl", "فورم التسجيل العام", "ghost"], ["responsesUrl", "ردود التسجيل العام", "sky"], ["invite1Url", "فورم المدعوات — اليوم الأول", "ghost"], ["invite1ResponsesUrl", "ردود المدعوات — اليوم الأول", "sky"], ["invite2Url", "فورم المدعوات — اليوم الثاني", "ghost"], ["invite2ResponsesUrl", "ردود المدعوات — اليوم الثاني", "sky"]];
+  const drawLinks = () => {
+    const v = { ...vals($("#map")), ...vals($("#adminLinks")) };
+    $("#lnkRow").innerHTML = LNK.filter(x => /^https?:\/\//i.test(v[x[0]] || "")).map(x => `<a class="btn ${x[2]}" href="${esc(v[x[0]])}" target="_blank" rel="noopener">${x[1]}</a>`).join("") || `<span class="muted">الصقي الروابط وتظهر أزرارها هنا مباشرة.</span>`;
+  };
+  b.querySelectorAll("#map input, #adminLinks input").forEach(i => i.addEventListener("input", drawLinks));
+  drawLinks();
   $(".bar .btn", b).onclick = guard(async () => {
     for (const p of b.querySelectorAll(".panel[data-id]")) { const v = vals(p); await DB.saveForum(p.dataset.id, { ...v, at: U.fromLocalInput(v.at), minutes: +v.minutes || 120 }); }
-    await DB.saveSettings({ ...vals($("#map")), ...vals($("#adminLinks")) }); toast("تم الحفظ");
+    await DB.saveSettings({ ...vals($("#map")), ...vals($("#adminLinks")), ...vals($("#content")) }); toast("تم الحفظ");
   });
 }
 
