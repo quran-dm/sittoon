@@ -227,3 +227,12 @@ body.locked .nav{display:none}
 .gal figure.duo .pair .ph img{width:100%;height:100%;object-fit:contain}
 .gal figure.duo .pair .vid{aspect-ratio:9/16}
 .gal figure.duo .pair .vid video,.gal figure.duo .pair .vid iframe{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}
+
+.regcard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;background:#fff;color:#323366;border-radius:22px;padding:20px 26px;margin:22px 0;box-shadow:0 10px 34px rgba(0,0,0,.28);border:3px solid #7cc4e0}
+.regcard h3{margin:0 0 4px;font-size:22px;color:#323366}.regcard p{margin:0;font-size:16px;opacity:.85}
+.regbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#323366;color:#fff;font:inherit;font-weight:800;font-size:19px;padding:15px 34px;border-radius:99px;text-decoration:none;box-shadow:0 0 0 0 rgba(124,196,224,.9);animation:regpulse 2.2s infinite}
+.regbtn:hover{background:#54507f}
+.regbtn.lt{background:#fff;color:#323366;margin-top:16px}.regbtn.lt:hover{background:#e8f4fa}
+@keyframes regpulse{70%{box-shadow:0 0 0 14px rgba(124,196,224,0)}100%{box-shadow:0 0 0 0 rgba(124,196,224,0)}}
+@media (prefers-reduced-motion:reduce){.regbtn{animation:none}}
+@media (max-width:560px){.regcard{flex-direction:column;align-items:stretch;text-align:center}.regbtn{width:100%}}
