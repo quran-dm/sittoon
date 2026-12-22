@@ -36,6 +36,14 @@ const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("
 .gal figcaption .fams{margin-top:8px;display:grid;gap:6px}.gal figcaption .fams div{background:rgba(124,196,224,.18);border-radius:10px;padding:6px 10px;font-size:14px;color:#323366}
 .pdfbtn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:#7cc4e0;color:#323366;font-weight:700;font-size:14px;text-decoration:none}
 .vid{background:#000}.vid iframe,.vid video{display:block;width:100%;border:0}
+.regcard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;background:#fff;color:#323366;border-radius:22px;padding:20px 26px;margin:22px 0;box-shadow:0 10px 34px rgba(0,0,0,.28);border:3px solid #7cc4e0}
+.regcard h3{margin:0 0 4px;font-size:22px;color:#323366}.regcard p{margin:0;font-size:16px;opacity:.85}
+.regbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#323366;color:#fff;font:inherit;font-weight:800;font-size:19px;padding:15px 34px;border-radius:99px;text-decoration:none;box-shadow:0 0 0 0 rgba(124,196,224,.9);animation:regpulse 2.2s infinite}
+.regbtn:hover{background:#54507f}
+.regbtn.lt{background:#fff;color:#323366;margin-top:16px}.regbtn.lt:hover{background:#e8f4fa}
+@keyframes regpulse{70%{box-shadow:0 0 0 14px rgba(124,196,224,0)}100%{box-shadow:0 0 0 0 rgba(124,196,224,0)}}
+@media (prefers-reduced-motion:reduce){.regbtn{animation:none}}
+@media (max-width:560px){.regcard{flex-direction:column;align-items:stretch;text-align:center}.regbtn{width:100%}}
 .vid video{max-height:75vh;object-fit:contain}.vid iframe{aspect-ratio:16/9}
 .gal.wide{column-width:420px}
 .gal figure.duo .pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#0d0e2a}
@@ -82,6 +90,7 @@ function hero() {
         <a href="#/forum">الملتقى</a>
         <a href="#/initiatives">المبادرات</a>
         <a href="#/archive">ضفاف الستين</a></nav>
+      ${regUrl() ? `<a class="regbtn lt" href="${esc(regUrl())}" target="_blank" rel="noopener">سجّلي حضورك في الملتقى</a>` : ""}
       <div class="docs">
         <a class="guide" href="assets/sittoon-guide.pdf" target="_blank" rel="noopener"><b>الدليل الإرشادي</b><small>تفاصيل الفعاليات والجوائز</small></a>
         <a class="guide" href="assets/sittoon-sponsorship.pdf" target="_blank" rel="noopener"><b>ملف الرعاية</b><small>كوني شريكة في الحكاية</small></a>
@@ -122,16 +131,18 @@ function liveSection() {
 </section>`;
 }
 
+const regUrl = () => S.settings.registerUrl || REGISTER_URL;
+const regCard = () => regUrl() ? `<div class="regcard"><div><h3>التسجيل مفتوح، سجّلي حضورك</h3><p>${esc(S.forum.map(f => f.day).join(" و"))}</p></div><a class="regbtn" href="${esc(regUrl())}" target="_blank" rel="noopener">سجّلي حضورك في الملتقى</a></div>` : "";
 function forumSection() {
   return `
 <section class="band" id="forum"><div class="wrap">
   <h2 class="sec-title">ملتقى ستون عاماً من النور</h2>
   <p class="lead">ملتقى حضوري يومي ${esc(S.forum.map(f => f.day).join(" و"))}، من ٧:٠٠ إلى ٩:٠٠ مساءً.</p>
+  ${regCard()}
   <div class="grid">
     ${S.forum.map(f => `<div class="card dark line"><span class="no">${AR(f.n)}</span><h3>${esc(f.title)}</h3>
       <p>${esc(when(f))} · ${range(f)}</p>${f.note ? `<span class="pill">${esc(f.note)}</span>` : ""}</div>`).join("")}
   </div>
-  ${(S.settings.registerUrl || REGISTER_URL) ? `<div class="row" style="margin:18px 0">${link(S.settings.registerUrl || REGISTER_URL, "سجّلي حضورك في الملتقى", "btn sky")}</div>` : ""}
   <p class="place">📍 ${esc(C.FORUM_PLACE)} ${link(S.settings.mapUrl, "الموقع على الخريطة", "inl")}</p>
   <ul class="bul">${C.FORUM_BULLETS.map(b => `<li>${esc(b)}</li>`).join("")}</ul>
 </div></section>`;
