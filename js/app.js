@@ -165,6 +165,7 @@ const channelBox = () => {
   if (u) { const a = `<a class="chlink" href="${esc(u)}" target="_blank" rel="noopener">${k}</a>`; t.includes(k) ? t = t.replace(k, a) : btn = a; }
   return `<div class="chbox"><p>${t}</p>${btn ? `<p>${btn}</p>` : ""}</div>`;
 };
+const forumEnded = f => { const t = Date.parse(f.at); return t > 0 && t + (f.minutes || 120) * 60000 < Date.now(); };
 function forumSection() {
   return `
 <section class="band" id="forum"><div class="wrap">
@@ -173,7 +174,7 @@ function forumSection() {
   ${reportCard()}
   <div class="grid">
     ${S.forum.map(f => `<div class="card dark line"><span class="no">${AR(f.n)}</span><h3>${esc(f.title)}</h3>
-      <p>${esc(when(f))} · ${range(f)}</p>${f.note ? `<span class="pill">${esc(f.note)}</span>` : ""}</div>`).join("")}
+      <p>${esc(when(f))} · ${range(f)}</p>${forumEnded(f) ? `<span class="pill">انتهى الملتقى بحمد الله</span>` : f.note ? `<span class="pill">${esc(f.note)}</span>` : ""}</div>`).join("")}
   </div>
   <p class="place">📍 ${esc(S.settings.forumPlace || C.FORUM_PLACE)} ${link(S.settings.mapUrl, "الموقع على الخريطة", "inl")}</p>
   <ul class="bul">${(S.settings.forumBullets ? String(S.settings.forumBullets).split("\n").map(x => x.trim()).filter(Boolean) : C.FORUM_BULLETS).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
