@@ -238,6 +238,10 @@ body.locked .nav{display:none}
 @media (max-width:560px){.regcard{flex-direction:column;align-items:stretch;text-align:center}.regbtn{width:100%}}
 
 .chbox{margin:18px 0 6px;max-width:640px}.hero .chbox p{margin:0;color:#fff;font-size:17px;line-height:1.9;text-wrap:balance;max-width:none;opacity:1}
+.chrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.chb{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:800;font-size:17px;padding:12px 26px;border-radius:99px;text-decoration:none;background:#fff;color:#323366;border:2px solid #fff;transition:.2s}
+.chb:hover{background:#e8f4fa}.chb.gh{background:transparent;color:#fff;border-color:rgba(255,255,255,.85)}.chb.gh:hover{background:rgba(255,255,255,.18)}
+@media (max-width:560px){.chrow{flex-direction:column}.chb{width:100%}}
 .chlink{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.chlink:hover{opacity:.85}
 @media (min-width:900px){.chbox{width:640px;max-width:none}}
 .prog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:640px}
