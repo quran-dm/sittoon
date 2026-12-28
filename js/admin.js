@@ -17,6 +17,8 @@ const C = window.CONFIG, { esc, AR } = window.U;
   if (!K.GALLERY.some(g => g.id === "prog1")) K.GALLERY.push(
     { id: "prog1", order: 1001, group: "program", title: "برنامج اليوم الأول", text: "الجمعة ١٦ رجب ١٤٤٨هـ", mediaId: "", url: "" },
     { id: "prog2", order: 1002, group: "program", title: "برنامج اليوم الثاني", text: "السبت ١٧ رجب ١٤٤٨هـ", mediaId: "", url: "" });
+  K.MEMBER_PROFILE = K.MEMBER_PROFILE || "https://drive.google.com/file/d/1ifW3N6R72Cmrr2otbFAeM5TI_h4ulSMf/view";
+  K.MEMBER_JOIN = K.MEMBER_JOIN || "https://forms.gle/mBZq9eiM53qAxRpz9";
   K.CHANNEL_TEXT = K.CHANNEL_TEXT || "تابعونا عبر قناة العضوية لنشارككم الاحتفاء بـ«٦٠ عاماً من النور»؛ توثيقاً لإنجازات ستة عقودٍ في خدمة كتاب الله.";
 })();
 const $ = (s, r = document) => r.querySelector(s);
@@ -117,6 +119,7 @@ async function forum(b) {
     ${inp("minutes", "المدة (دقيقة)", x.minutes, 'type="number" min="10" max="600"')}</div></div>`).join("")}
   <div class="panel" id="map"><h3>موقع الملتقى والتسجيل العام</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}${inp("registerUrl", "رابط نموذج التسجيل العام (للإدارة فقط)", set.registerUrl, 'dir="ltr"')}</div></div>
   <div class="panel" id="content"><h3>التقرير وعبارة قناة العضوية</h3><div class="fg">${inp("reportUrl", "رابط تقرير الملتقى (PDF أو صفحة، مثل assets/forum-report.pdf)", set.reportUrl, 'dir="ltr"')}
+    ${inp("memberProfileUrl", "رابط ملف التعريف بالعضوية", set.memberProfileUrl || C.MEMBER_PROFILE, 'dir="ltr"')}${inp("memberJoinUrl", "رابط الاشتراك في العضوية", set.memberJoinUrl || C.MEMBER_JOIN, 'dir="ltr"')}
     <label class="wide">عبارة قناة العضوية (الصفحة الرئيسية)<textarea name="channelText" rows="3">${esc(set.channelText || C.CHANNEL_TEXT)}</textarea></label></div></div>
   <div class="panel" id="adminLinks"><h3>الفورمات وردودها (للإدارة فقط)</h3><div class="fg">
     ${inp("responsesUrl", "ردود التسجيل العام (Google Sheets)", set.responsesUrl, 'dir="ltr"')}

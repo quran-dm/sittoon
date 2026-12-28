@@ -17,6 +17,8 @@ const C = window.CONFIG, { esc, AR } = window.U;
   if (!K.GALLERY.some(g => g.id === "prog1")) K.GALLERY.push(
     { id: "prog1", order: 1001, group: "program", title: "برنامج اليوم الأول", text: "الجمعة ١٦ رجب ١٤٤٨هـ", mediaId: "", url: "" },
     { id: "prog2", order: 1002, group: "program", title: "برنامج اليوم الثاني", text: "السبت ١٧ رجب ١٤٤٨هـ", mediaId: "", url: "" });
+  K.MEMBER_PROFILE = K.MEMBER_PROFILE || "https://drive.google.com/file/d/1ifW3N6R72Cmrr2otbFAeM5TI_h4ulSMf/view";
+  K.MEMBER_JOIN = K.MEMBER_JOIN || "https://forms.gle/mBZq9eiM53qAxRpz9";
   K.CHANNEL_TEXT = K.CHANNEL_TEXT || "تابعونا عبر قناة العضوية لنشارككم الاحتفاء بـ«٦٠ عاماً من النور»؛ توثيقاً لإنجازات ستة عقودٍ في خدمة كتاب الله.";
 })();
 const $ = (s, r = document) => r.querySelector(s);
@@ -55,6 +57,10 @@ const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("
 .pdfbtn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:#7cc4e0;color:#323366;font-weight:700;font-size:14px;text-decoration:none}
 .vid{background:#000}.vid iframe,.vid video{display:block;width:100%;border:0}
 .chbox{margin:18px 0 6px;max-width:640px}.hero .chbox p{margin:0;color:#fff;font-size:17px;line-height:1.9;text-wrap:balance;max-width:none;opacity:1}
+.chrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.chb{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:800;font-size:17px;padding:12px 26px;border-radius:99px;text-decoration:none;background:#fff;color:#323366;border:2px solid #fff;transition:.2s}
+.chb:hover{background:#e8f4fa}.chb.gh{background:transparent;color:#fff;border-color:rgba(255,255,255,.85)}.chb.gh:hover{background:rgba(255,255,255,.18)}
+@media (max-width:560px){.chrow{flex-direction:column}.chb{width:100%}}
 .chlink{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.chlink:hover{opacity:.85}
 @media (min-width:900px){.chbox{width:640px;max-width:none}}
 .prog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:640px}
@@ -162,9 +168,9 @@ function liveSection() {
 
 const reportCard = () => { const u = S.settings.reportUrl; return `<div class="regcard"><div><h3>التقرير الختامي للملتقى</h3><p>${u ? "اطّلعي على تقرير ملتقى «ستون عاماً من النور»." : "قريباً"}</p></div>${u ? `<a class="regbtn" href="${esc(u)}" target="_blank" rel="noopener">عرض التقرير</a>` : ""}</div>`; };
 const channelBox = () => {
-  const u = S.settings.telegramUrl, k = "قناة العضوية"; let t = esc(S.settings.channelText || C.CHANNEL_TEXT), btn = "";
-  if (u) { const a = `<a class="chlink" href="${esc(u)}" target="_blank" rel="noopener">${k}</a>`; t.includes(k) ? t = t.replace(k, a) : btn = a; }
-  return `<div class="chbox"><p>${t}</p>${btn ? `<p>${btn}</p>` : ""}</div>`;
+  const ch = S.settings.telegramUrl, pr = S.settings.memberProfileUrl || C.MEMBER_PROFILE, jn = S.settings.memberJoinUrl || C.MEMBER_JOIN;
+  const a = (u, t, c = "") => u ? `<a class="chb ${c}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : "";
+  return `<div class="chbox"><p>${esc(S.settings.channelText || C.CHANNEL_TEXT)}</p><div class="chrow">${a(ch, "قناة العضوية")}${a(pr, "ملف التعريف بالعضوية", "gh")}${a(jn, "الاشتراك في العضوية", "gh")}</div></div>`;
 };
 const forumEnded = f => { const t = Date.parse(f.at); return t > 0 && t + (f.minutes || 120) * 60000 < Date.now(); };
 function forumSection() {
