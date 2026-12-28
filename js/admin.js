@@ -1,10 +1,28 @@
 (() => {
 "use strict";
 const C = window.CONFIG, { esc, AR } = window.U;
+// تعديلات المحتوى تُطبَّق هنا حتى لا نحتاج تغيير config.js عند الجمعية
+(() => {
+  const K = window.CONFIG;
+  const f = K.INITIATIVES.find(i => i.id === "friends");
+  if (f && f.kind !== "form") Object.assign(f, {
+    kind: "form",
+    intro: "نستقبل من المؤسسات والجمعيات التهاني وشعورها الرقيق، تكتبونها هنا مباشرة وتصلنا فوراً، ويتم نشر ما أسعدونا به بعد المراجعة.",
+    fields: [
+      { k: "name", label: "الاسم", type: "text", req: 1 },
+      { k: "who", label: "اسم الجهة", type: "text", req: 1 },
+      { k: "text", label: "الرسالة", type: "area", req: 1 }
+    ]
+  });
+  if (!K.GALLERY.some(g => g.id === "prog1")) K.GALLERY.push(
+    { id: "prog1", order: 1001, group: "program", title: "برنامج اليوم الأول", text: "الجمعة ١٦ رجب ١٤٤٨هـ", mediaId: "", url: "" },
+    { id: "prog2", order: 1002, group: "program", title: "برنامج اليوم الثاني", text: "السبت ١٧ رجب ١٤٤٨هـ", mediaId: "", url: "" });
+  K.CHANNEL_TEXT = K.CHANNEL_TEXT || "تابعونا عبر قناة العضوية لنشارككم الاحتفاء بـ«٦٠ عاماً من النور»؛ توثيقاً لإنجازات ستة عقودٍ في خدمة كتاب الله.";
+})();
 const $ = (s, r = document) => r.querySelector(s);
 const app = $("#app");
 const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3200); };
-const TABS = [["live", "البث والمسابقة"], ["forum", "الملتقى"], ["subs", "المبادرات"], ["gallery", "ضفاف الستين"], ["honor", "سجل التكريم"], ["firstloc", "أولى المواقع"], ["waqf", "قصة وقف"], ["settings", "الإعدادات"]];
+const TABS = [["live", "البث والمسابقة"], ["forum", "الملتقى"], ["subs", "المبادرات"], ["gallery", "ضفاف الستين"], ["honor", "سجل التكريم"], ["program", "برنامج الملتقى"], ["firstloc", "أولى المواقع"], ["waqf", "قصة وقف"], ["settings", "الإعدادات"]];
 let tab = "live";
 
 /* ---------- الدخول ---------- */
@@ -53,7 +71,7 @@ async function siteState() {
 }
 async function render() {
   const b = $("#body"); b.innerHTML = `<div class="empty">…</div>`;
-  try { await ({ live, forum, subs, gallery, honor, firstloc, waqf, settings }[tab])(b); }
+  try { await ({ live, forum, subs, gallery, honor, program, firstloc, waqf, settings }[tab])(b); }
   catch (e) { b.innerHTML = `<div class="empty">تعذّر تحميل البيانات: ${esc(e.message)}</div>`; }
 }
 
@@ -97,8 +115,9 @@ async function forum(b) {
     ${inp("day", "اليوم", x.day)}${inp("hijri", "التاريخ الهجري (نص)", x.hijri)}
     <label>الموعد<input type="datetime-local" name="at" value="${U.toLocalInput(x.at)}"></label>
     ${inp("minutes", "المدة (دقيقة)", x.minutes, 'type="number" min="10" max="600"')}</div></div>`).join("")}
-  <div class="panel" id="map"><h3>موقع الملتقى والتسجيل العام</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}${inp("registerUrl", "رابط نموذج التسجيل العام (يظهر للزوار)", set.registerUrl, 'dir="ltr"')}</div></div>
-  <div class="panel" id="content"><h3>نص قسم الملتقى</h3><div class="fg">${inp("forumPlace", "مكان الملتقى", set.forumPlace || C.FORUM_PLACE)}
+  <div class="panel" id="map"><h3>موقع الملتقى والتسجيل العام</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}${inp("registerUrl", "رابط نموذج التسجيل العام (للإدارة فقط)", set.registerUrl, 'dir="ltr"')}</div></div>
+  <div class="panel" id="content"><h3>التقرير وقناة العضوية ونص الملتقى</h3><div class="fg">${inp("reportUrl", "رابط تقرير الملتقى (PDF أو صفحة، مثل assets/forum-report.pdf)", set.reportUrl, 'dir="ltr"')}${inp("channelUrl", "رابط قناة العضوية", set.channelUrl, 'dir="ltr"')}
+    <label class="wide">عبارة قناة العضوية (الصفحة الرئيسية)<textarea name="channelText" rows="3">${esc(set.channelText || C.CHANNEL_TEXT)}</textarea></label>${inp("forumPlace", "مكان الملتقى", set.forumPlace || C.FORUM_PLACE)}
     <label class="wide">فقرات الملتقى (كل فقرة في سطر)<textarea name="forumBullets" rows="7">${esc(set.forumBullets || C.FORUM_BULLETS.join("\n"))}</textarea></label></div></div>
   <div class="panel" id="adminLinks"><h3>الفورمات وردودها (للإدارة فقط)</h3><div class="fg">
     ${inp("responsesUrl", "ردود التسجيل العام (Google Sheets)", set.responsesUrl, 'dir="ltr"')}
@@ -241,6 +260,10 @@ const pics = g => async b => {
   await mediaPanels("gallery", (await DB.gallery()).filter(x => x.group === g), [["text", "العبارة تحت الصورة", 1]], [], true, g, false, g === "waqf")(b);
 };
 const firstloc = pics("firstloc"), waqf = pics("waqf");
+async function program(b) {
+  await mediaPanels("gallery", (await DB.gallery()).filter(x => x.group === "program"), [["text", "التاريخ تحت الغلاف"]], C.GALLERY.filter(g => g.group === "program").map(g => g.id), true, "program", true)(b);
+  b.insertAdjacentHTML("afterbegin", `<p class="muted" style="margin:0 0 14px">غلاف كل يوم (صورة) + ملف البرنامج (PDF). عند الضغط على الغلاف يفتح الـPDF في الموقع. للملفات الكبيرة ارفعيها على GitHub داخل assets وضعي رابطها.</p>`);
+}
 async function honor(b) { await mediaPanels("honor", await DB.honor(), [["kind", "الفئة / الحفل (مثل: حفل تخريج)"], ["year", "السنة"], ["text", "وصف قصير", 1]], [], true, undefined, true)(b); }
 
 /* ---------- الإعدادات ---------- */
