@@ -236,3 +236,14 @@ body.locked .nav{display:none}
 @keyframes regpulse{70%{box-shadow:0 0 0 14px rgba(124,196,224,0)}100%{box-shadow:0 0 0 0 rgba(124,196,224,0)}}
 @media (prefers-reduced-motion:reduce){.regbtn{animation:none}}
 @media (max-width:560px){.regcard{flex-direction:column;align-items:stretch;text-align:center}.regbtn{width:100%}}
+
+.chbox{margin-top:18px;max-width:560px}.chbox p{margin:0;color:#fff;font-size:17px;line-height:1.9}
+.prog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:640px}
+.prog figure{margin:0;background:rgba(255,255,255,.95);color:#323366;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(50,51,102,.15)}
+.prog .cover{display:block;text-decoration:none}
+.prog .ph{min-height:220px;position:relative;background:linear-gradient(160deg,#dfe9f2,#f1f2f2)}
+.prog .ph:has(img.ok){min-height:0}
+.prog .ph span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;opacity:.4}
+.prog .ph img{display:block;width:100%;height:auto;opacity:0;transition:opacity .4s}.prog .ph img.ok{opacity:1}
+.prog figcaption{padding:12px 16px 16px;line-height:1.8;text-align:center}
+@media (max-width:420px){.prog{grid-template-columns:1fr}}
