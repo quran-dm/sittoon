@@ -54,8 +54,9 @@ const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("
 .gal figcaption .fams{margin-top:8px;display:grid;gap:6px}.gal figcaption .fams div{background:rgba(124,196,224,.18);border-radius:10px;padding:6px 10px;font-size:14px;color:#323366}
 .pdfbtn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:#7cc4e0;color:#323366;font-weight:700;font-size:14px;text-decoration:none}
 .vid{background:#000}.vid iframe,.vid video{display:block;width:100%;border:0}
-.chbox{margin:18px 0 6px;max-width:520px}.chbox p{margin:0;color:#fff;font-size:18px;line-height:1.9;text-wrap:balance}
-.chlink{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px;background:rgba(255,255,255,.16);padding:1px 8px;border-radius:8px}.chlink:hover{background:rgba(255,255,255,.3)}
+.chbox{margin:18px 0 6px;max-width:640px}.hero .chbox p{margin:0;color:#fff;font-size:17px;line-height:1.9;text-wrap:balance;max-width:none;opacity:1}
+.chlink{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}.chlink:hover{opacity:.85}
+@media (min-width:900px){.chbox{width:640px;max-width:none}}
 .prog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:640px}
 .prog figure{margin:0;background:rgba(255,255,255,.95);color:#323366;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(50,51,102,.15)}
 .prog .cover{display:block;text-decoration:none}
@@ -82,7 +83,7 @@ const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("
 .gal figure.duo .pair .vid video,.gal figure.duo .pair .vid iframe{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}`;
   document.head.appendChild(s);
 })();
-const SECTIONS = ["live", "forum", "initiatives", "honor", "program", "archive"];
+const SECTIONS = ["live", "forum", "initiatives", "honor", "archive"];
 let S = null; // الحالة المحمّلة
 
 /* ---------- أدوات العرض ---------- */
@@ -161,7 +162,7 @@ function liveSection() {
 
 const reportCard = () => { const u = S.settings.reportUrl; return `<div class="regcard"><div><h3>التقرير الختامي للملتقى</h3><p>${u ? "اطّلعي على تقرير ملتقى «ستون عاماً من النور»." : "قريباً"}</p></div>${u ? `<a class="regbtn" href="${esc(u)}" target="_blank" rel="noopener">عرض التقرير</a>` : ""}</div>`; };
 const channelBox = () => {
-  const u = S.settings.channelUrl, k = "قناة العضوية"; let t = esc(S.settings.channelText || C.CHANNEL_TEXT), btn = "";
+  const u = S.settings.telegramUrl, k = "قناة العضوية"; let t = esc(S.settings.channelText || C.CHANNEL_TEXT), btn = "";
   if (u) { const a = `<a class="chlink" href="${esc(u)}" target="_blank" rel="noopener">${k}</a>`; t.includes(k) ? t = t.replace(k, a) : btn = a; }
   return `<div class="chbox"><p>${t}</p>${btn ? `<p>${btn}</p>` : ""}</div>`;
 };
@@ -176,8 +177,7 @@ function forumSection() {
     ${S.forum.map(f => `<div class="card dark line"><span class="no">${AR(f.n)}</span><h3>${esc(f.title)}</h3>
       <p>${esc(when(f))} · ${range(f)}</p>${forumEnded(f) ? `<span class="pill">انتهى الملتقى بحمد الله</span>` : f.note ? `<span class="pill">${esc(f.note)}</span>` : ""}</div>`).join("")}
   </div>
-  <p class="place">📍 ${esc(S.settings.forumPlace || C.FORUM_PLACE)} ${link(S.settings.mapUrl, "الموقع على الخريطة", "inl")}</p>
-  <ul class="bul">${(S.settings.forumBullets ? String(S.settings.forumBullets).split("\n").map(x => x.trim()).filter(Boolean) : C.FORUM_BULLETS).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+  ${programBlock()}
 </div></section>`;
 }
 
@@ -204,15 +204,13 @@ function honorSection() {
   <div class="gal" id="honorList"></div>` : `<div class="empty">قريباً</div>`}
 </section>`;
 }
-function programSection() {
+function programBlock() {
   const list = S.gallery.filter(g => g.group === "program");
-  return `
-<section class="wrap" id="program" style="padding-top:56px">
-  <h2 class="sec-title">برنامج ملتقى ستون عاماً من النور</h2>
+  return `<div id="program" class="progblock"><h3 class="sub">برنامج ملتقى ستون عاماً من النور</h3>
   ${list.length ? `<div class="prog">${list.map(g => { const has = g.pdfId || g.pdfUrl, href = g.pdfUrl ? `href="${esc(g.pdfUrl)}"` : `href="#" data-pdf="${esc(g.id)}"`;
     const ph = `<div class="ph">${(g.mediaId || g.url) ? `<img data-m="g:${g.id}" alt="${esc(g.title)}">` : `<span>قريباً</span>`}</div>`;
     return `<figure>${has ? `<a class="cover" ${href} target="_blank" rel="noopener">${ph}</a>` : ph}<figcaption><b>${esc(g.title)}</b>${g.text ? `<br>${esc(g.text)}` : ""}${has ? `<br><a class="pdfbtn" ${href} target="_blank" rel="noopener">عرض البرنامج (PDF)</a>` : ""}</figcaption></figure>`; }).join("")}</div>` : `<div class="empty">قريباً</div>`}
-</section>`;
+</div>`;
 }
 function archiveSection() {
   return `
@@ -405,7 +403,7 @@ async function route() {
     view.innerHTML = initPage(parts[1]); initAfter(parts[1]); scrollTo(0, 0); return;
   }
   if (!rendered) {
-    view.innerHTML = hero() + liveSection() + forumSection() + initSection() + honorSection() + programSection() + archiveSection();
+    view.innerHTML = hero() + liveSection() + forumSection() + initSection() + honorSection() + archiveSection();
     rendered = true; drawHonor(); lazyMedia(view); pdfLinks($("#program"), S.gallery);
     const cats = $("#cats"); if (cats) cats.onclick = e => { const c = e.target.dataset.c; if (c === undefined) return; [...cats.children].forEach(b => b.classList.toggle("on", b === e.target)); drawHonor(c); };
     tickLive(); clearInterval(timer); timer = setInterval(tickLive, 1000);

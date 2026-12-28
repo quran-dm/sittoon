@@ -116,9 +116,8 @@ async function forum(b) {
     <label>الموعد<input type="datetime-local" name="at" value="${U.toLocalInput(x.at)}"></label>
     ${inp("minutes", "المدة (دقيقة)", x.minutes, 'type="number" min="10" max="600"')}</div></div>`).join("")}
   <div class="panel" id="map"><h3>موقع الملتقى والتسجيل العام</h3><div class="fg">${inp("mapUrl", "رابط الخريطة", set.mapUrl, 'dir="ltr"')}${inp("registerUrl", "رابط نموذج التسجيل العام (للإدارة فقط)", set.registerUrl, 'dir="ltr"')}</div></div>
-  <div class="panel" id="content"><h3>التقرير وقناة العضوية ونص الملتقى</h3><div class="fg">${inp("reportUrl", "رابط تقرير الملتقى (PDF أو صفحة، مثل assets/forum-report.pdf)", set.reportUrl, 'dir="ltr"')}${inp("channelUrl", "رابط قناة العضوية", set.channelUrl, 'dir="ltr"')}
-    <label class="wide">عبارة قناة العضوية (الصفحة الرئيسية)<textarea name="channelText" rows="3">${esc(set.channelText || C.CHANNEL_TEXT)}</textarea></label>${inp("forumPlace", "مكان الملتقى", set.forumPlace || C.FORUM_PLACE)}
-    <label class="wide">فقرات الملتقى (كل فقرة في سطر)<textarea name="forumBullets" rows="7">${esc(set.forumBullets || C.FORUM_BULLETS.join("\n"))}</textarea></label></div></div>
+  <div class="panel" id="content"><h3>التقرير وعبارة قناة العضوية</h3><div class="fg">${inp("reportUrl", "رابط تقرير الملتقى (PDF أو صفحة، مثل assets/forum-report.pdf)", set.reportUrl, 'dir="ltr"')}
+    <label class="wide">عبارة قناة العضوية (الصفحة الرئيسية)<textarea name="channelText" rows="3">${esc(set.channelText || C.CHANNEL_TEXT)}</textarea></label></div></div>
   <div class="panel" id="adminLinks"><h3>الفورمات وردودها (للإدارة فقط)</h3><div class="fg">
     ${inp("responsesUrl", "ردود التسجيل العام (Google Sheets)", set.responsesUrl, 'dir="ltr"')}
     ${inp("invite1Url", "فورم المدعوات — اليوم الأول", set.invite1Url, 'dir="ltr"')}${inp("invite1ResponsesUrl", "ردود المدعوات — اليوم الأول (Google Sheets)", set.invite1ResponsesUrl, 'dir="ltr"')}
