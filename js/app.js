@@ -54,7 +54,8 @@ const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("
 .gal figcaption .fams{margin-top:8px;display:grid;gap:6px}.gal figcaption .fams div{background:rgba(124,196,224,.18);border-radius:10px;padding:6px 10px;font-size:14px;color:#323366}
 .pdfbtn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:#7cc4e0;color:#323366;font-weight:700;font-size:14px;text-decoration:none}
 .vid{background:#000}.vid iframe,.vid video{display:block;width:100%;border:0}
-.chbox{margin-top:18px;max-width:560px}.chbox p{margin:0;color:#fff;font-size:17px;line-height:1.9}
+.chbox{margin:18px 0 6px;max-width:520px}.chbox p{margin:0;color:#fff;font-size:18px;line-height:1.9;text-wrap:balance}
+.chlink{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px;background:rgba(255,255,255,.16);padding:1px 8px;border-radius:8px}.chlink:hover{background:rgba(255,255,255,.3)}
 .prog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:640px}
 .prog figure{margin:0;background:rgba(255,255,255,.95);color:#323366;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(50,51,102,.15)}
 .prog .cover{display:block;text-decoration:none}
@@ -159,7 +160,11 @@ function liveSection() {
 }
 
 const reportCard = () => { const u = S.settings.reportUrl; return `<div class="regcard"><div><h3>التقرير الختامي للملتقى</h3><p>${u ? "اطّلعي على تقرير ملتقى «ستون عاماً من النور»." : "قريباً"}</p></div>${u ? `<a class="regbtn" href="${esc(u)}" target="_blank" rel="noopener">عرض التقرير</a>` : ""}</div>`; };
-const channelBox = () => { const u = S.settings.channelUrl; return `<div class="chbox"><p>${esc(S.settings.channelText || C.CHANNEL_TEXT)}</p>${u ? `<a class="regbtn lt" href="${esc(u)}" target="_blank" rel="noopener">قناة العضوية</a>` : ""}</div>`; };
+const channelBox = () => {
+  const u = S.settings.channelUrl, k = "قناة العضوية"; let t = esc(S.settings.channelText || C.CHANNEL_TEXT), btn = "";
+  if (u) { const a = `<a class="chlink" href="${esc(u)}" target="_blank" rel="noopener">${k}</a>`; t.includes(k) ? t = t.replace(k, a) : btn = a; }
+  return `<div class="chbox"><p>${t}</p>${btn ? `<p>${btn}</p>` : ""}</div>`;
+};
 function forumSection() {
   return `
 <section class="band" id="forum"><div class="wrap">
